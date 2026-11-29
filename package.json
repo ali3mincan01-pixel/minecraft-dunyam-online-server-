@@ -1,0 +1,14 @@
+
+{
+  "name": "minecraft-dunyam-online-server",
+  "version": "1.0.0",
+  "description": "Minecraft Dünyam Online sunucusu",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
