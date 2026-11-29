@@ -1,0 +1,398 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Minecraft Dünyam Online 2.0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:white;font-family:Arial;overflow:hidden}
+button,input,select{font-size:16px;border:0;border-radius:9px;padding:12px}
+button{background:#397d48;color:white;font-weight:bold}
+button:active{filter:brightness(1.3)}
+.screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:18px;background:linear-gradient(#172b35,#263d31);overflow:auto}
+.screen.active{display:flex}
+.panel{width:min(420px,95vw);background:#17251fef;padding:20px;border:2px solid #536c5a;border-radius:15px;display:flex;flex-direction:column;gap:12px}
+h1{text-align:center;font-size:27px;margin:5px}
+h2{text-align:center;margin:4px}
+input,select{width:100%;background:#e8eee8;color:#18251d}
+.wide{width:100%}
+.small{font-size:12px;color:#c5d5c9;text-align:center}
+#game{display:none;position:absolute;inset:0;background:#82b8d5}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;inset:0;pointer-events:none}
+#pause{position:absolute;right:12px;top:12px;pointer-events:auto}
+#jump{position:absolute;right:22px;bottom:28px;width:78px;height:78px;border-radius:50%;pointer-events:auto;background:#397d48dd}
+#stick{position:absolute;left:22px;bottom:22px;width:125px;height:125px;border-radius:50%;background:#17251f88;border:2px solid #ffffff88;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:35px;top:35px;width:52px;height:52px;border-radius:50%;background:#dce9dccc}
+#hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#17251fc9;padding:8px 12px;border-radius:8px;font-size:12px;white-space:nowrap}
+#status{position:absolute;left:10px;top:55px;background:#17251fc9;padding:7px;border-radius:8px;font-size:12px}
+#players{position:absolute;left:10px;top:88px;background:#17251fc9;padding:7px;border-radius:8px;font-size:12px;max-width:145px}
+#pauseScreen{position:absolute;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:15px}
+#pauseScreen .panel{pointer-events:auto}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen active">
+ <div class="panel">
+  <h1>MINECRAFT DÜNYAM</h1>
+  <h2>ONLINE 2.0</h2>
+  <button class="wide" onclick="show('single')">TEK OYUNCULU</button>
+  <button class="wide" onclick="show('multi')">ÇOK OYUNCULU</button>
+  <button class="wide" onclick="show('settings')">AYARLAR</button>
+  <p class="small">Bağımsız blok dünyası</p>
+ </div>
+</section>
+
+<section id="single" class="screen">
+ <div class="panel">
+  <h2>Dünya Oluştur</h2>
+  <input id="worldName" value="Yeni Dünyam" placeholder="Dünya adı">
+  <input id="seed" value="2026" placeholder="Dünya seed'i">
+  <select id="terrain">
+   <option value="normal">Normal Dünya</option>
+   <option value="mountain">Dağlık Dünya</option>
+   <option value="flat">Düz Dünya</option>
+  </select>
+  <select id="quality">
+   <option value="low">Düşük Grafik</option>
+   <option value="medium" selected>Orta Grafik</option>
+   <option value="high">Yüksek Grafik</option>
+   <option value="ultra">Ultra Grafik</option>
+  </select>
+  <button class="wide" onclick="startGame(false)">DÜNYAYA GİR</button>
+  <button class="wide" onclick="show('home')">GERİ</button>
+ </div>
+</section>
+
+<section id="multi" class="screen">
+ <div class="panel">
+  <h2>Çok Oyunculu</h2>
+  <input id="playerName" maxlength="16" placeholder="Oyuncu adın">
+  <input id="roomCode" maxlength="20" placeholder="Oda kodu (ör. DUNYA2026)">
+  <input id="serverUrl" placeholder="Sunucu adresi (Render adresi)">
+  <button class="wide" onclick="joinOnline()">ODAYA KATIL</button>
+  <button class="wide" onclick="createOnline()">YENİ ODA OLUŞTUR</button>
+  <p id="onlineStatus" class="small">Sunucu bağlantısı bekleniyor.</p>
+  <p class="small">Arkadaşların aynı oda kodunu kullanarak katılabilir.</p>
+  <button class="wide" onclick="show('home')">GERİ</button>
+ </div>
+</section>
+
+<section id="settings" class="screen">
+ <div class="panel">
+  <h2>Ayarlar</h2>
+  <label>Bakış hassasiyeti (1–100)</label>
+  <input id="sensitivity" type="number" min="1" max="100" value="50">
+  <label>Grafik kalitesi</label>
+  <select id="globalQuality">
+   <option>Düşük</option><option selected>Orta</option><option>Yüksek</option><option>Ultra</option>
+  </select>
+  <button class="wide" onclick="saveSettings()">KAYDET VE GERİ DÖN</button>
+ </div>
+</section>
+
+<div id="game">
+ <canvas id="world"></canvas>
+ <div id="hud">
+  <div id="hint">Hareket: sol kontrol • Kamera: sağ taraf</div>
+  <div id="status">Tek oyunculu</div>
+  <div id="players"></div>
+  <button id="pause" onclick="pauseGame()">Ⅱ</button>
+  <div id="stick"><div id="knob"></div></div>
+  <button id="jump">ZIPLA</button>
+ </div>
+ <div id="pauseScreen">
+  <div class="panel">
+   <h2>Oyun Duraklatıldı</h2>
+   <button onclick="resumeGame()">DEVAM ET</button>
+   <button onclick="exitGame()">ANA MENÜ</button>
+  </div>
+ </div>
+</div>
+
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+<script>
+const screens=['home','single','multi','settings'];
+function show(id){
+ screens.forEach(x=>document.getElementById(x).classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+}
+const $=id=>document.getElementById(id);
+
+function saveSettings(){
+ sensitivity=Math.max(1,Math.min(100,Number($('sensitivity').value)||50));
+ localStorage.setItem('md_sensitivity',sensitivity);
+ localStorage.setItem('md_quality',$('globalQuality').value);
+ show('home');
+}
+$('sensitivity').value=localStorage.getItem('md_sensitivity')||50;
+$('globalQuality').value=localStorage.getItem('md_quality')||'Orta';
+
+const canvas=$('world');
+const ctx=canvas.getContext('2d');
+let running=false,paused=false,multiplayer=false;
+let px=0,pz=0,vy=0,jumping=false;
+let camX=0,camY=0,lookX=0,lookY=0;
+let moveX=0,moveY=0,lastTime=0;
+let worldSeed=2026,worldType='normal';
+let sensitivity=50;
+let socket=null;
+let myId=null;
+let room='';
+let myName='Oyuncu';
+let otherPlayers={};
+let lastSend=0;
+
+function resize(){
+ const dpr=Math.min(devicePixelRatio||1,1.5);
+ canvas.width=innerWidth*dpr;
+ canvas.height=innerHeight*dpr;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener('resize',resize);
+resize();
+
+function randomHeight(x,z){
+ if(worldType==='flat')return 0;
+ let n=Math.sin((x+worldSeed)*.16)*1.5+
+ Math.cos((z-worldSeed)*.13)*1.4+
+ Math.sin((x+z)*.08)*1.3;
+ if(worldType==='mountain')n*=2.2;
+ return Math.floor(n);
+}
+function heightAt(x,z){return randomHeight(Math.floor(x),Math.floor(z));}
+function project(x,z,y){
+ return {
+  x:(x-z)*24+innerWidth/2+camX,
+  y:(x+z)*12.5+innerHeight/2+camY-y*20
+ };
+}
+function polygon(points,color){
+ ctx.beginPath();
+ ctx.moveTo(points[0][0],points[0][1]);
+ for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+ ctx.closePath();
+ ctx.fillStyle=color;
+ ctx.fill();
+}
+function drawBlock(x,z,h){
+ const p=project(x,z,h);
+ const a=[p.x,p.y],b=[p.x+24,p.y+12.5],
+ c=[p.x,p.y+25],d=[p.x-24,p.y+12.5];
+ polygon([a,b,c,d],'#69a84e');
+ polygon([d,c,[c[0],c[1]+h*20],[d[0],d[1]+h*20]],'#795536');
+ polygon([b,c,[c[0],c[1]+h*20],[b[0],b[1]+h*20]],'#5a402b');
+}
+function drawTree(x,z){
+ let h=heightAt(x,z),p=project(x,z,h);
+ ctx.fillStyle='#70472a';
+ ctx.fillRect(p.x-5,p.y-45,10,45);
+ ctx.fillStyle='#236d38';
+ ctx.beginPath();ctx.arc(p.x,p.y-53,20,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#398c45';
+ ctx.beginPath();ctx.arc(p.x-10,p.y-61,12,0,Math.PI*2);ctx.fill();
+}
+function drawCharacter(x,z,name,color,isMe){
+ const p=project(x,z,heightAt(x,z));
+ ctx.fillStyle=color;
+ ctx.fillRect(p.x-9,p.y-39,18,28);
+ ctx.fillStyle='#e3b78c';
+ ctx.fillRect(p.x-8,p.y-53,16,15);
+ ctx.fillStyle='#26352a';
+ ctx.fillRect(p.x-8,p.y-11,6,12);
+ ctx.fillRect(p.x+2,p.y-11,6,12);
+ ctx.font='12px Arial';
+ ctx.textAlign='center';
+ ctx.fillStyle='white';
+ ctx.strokeStyle='#17251f';
+ ctx.lineWidth=3;
+ ctx.strokeText(name,p.x,p.y-62);
+ ctx.fillText(name,p.x,p.y-62);
+}
+function drawPlayer(){
+ const p=project(px,pz,heightAt(px,pz));
+ const jumpHeight=vy>0||jumping?Math.max(0,vy*7):0;
+ ctx.fillStyle='#243cba';
+ ctx.fillRect(p.x-9,p.y-39-jumpHeight,18,28);
+ ctx.fillStyle='#e3b78c';
+ ctx.fillRect(p.x-8,p.y-53-jumpHeight,16,15);
+ ctx.fillStyle='#26352a';
+ ctx.fillRect(p.x-8,p.y-11-jumpHeight,6,12);
+ ctx.fillRect(p.x+2,p.y-11-jumpHeight,6,12);
+}
+function draw(){
+ ctx.clearRect(0,0,innerWidth,innerHeight);
+ const range=11;
+ for(let sum=-range*2;sum<=range*2;sum++){
+  for(let x=-range;x<=range;x++){
+   let z=sum-x;
+   if(Math.abs(z)>range)continue;
+   const wx=Math.floor(px)+x,wz=Math.floor(pz)+z;
+   drawBlock(wx,wz,heightAt(wx,wz));
+   if(Math.abs(wx*13+wz*7+worldSeed)%31===0)drawTree(wx,wz);
+  }
+ }
+ for(const id in otherPlayers){
+  const p=otherPlayers[id];
+  drawCharacter(p.x,p.z,p.name||'Oyuncu','#b84cba',false);
+ }
+ drawPlayer();
+}
+function loop(t){
+ if(!running)return;
+ const dt=Math.min((t-lastTime)/1000,.04);
+ lastTime=t;
+ if(!paused){
+  const speed=2.1;
+  px+=moveX*speed*dt;
+  pz+=moveY*speed*dt;
+  if(jumping){
+   vy-=8.5*dt;
+   if(vy<=0){vy=0;jumping=false;}
+  }
+  camX+=(lookX-camX)*.12;
+  camY+=(lookY-camY)*.12;
+  if(multiplayer&&socket&&socket.connected&&t-lastSend>100){
+   socket.emit('playerMove',{room,x:px,z:pz});
+   lastSend=t;
+  }
+  draw();
+ }
+ requestAnimationFrame(loop);
+}
+function startGame(online){
+ multiplayer=online;
+ px=0;pz=0;vy=0;jumping=false;
+ camX=0;camY=0;
+ screens.forEach(x=>$(x).classList.remove('active'));
+ $('game').style.display='block';
+ $('pauseScreen').style.display='none';
+ $('status').textContent=online?'Çevrim içi oda: '+room:'Tek oyunculu';
+ $('players').textContent=online?'Oyuncular bağlanıyor...':'';
+ paused=false;running=true;
+ lastTime=performance.now();
+ requestAnimationFrame(loop);
+}
+function pauseGame(){
+ paused=true;
+ $('pauseScreen').style.display='flex';
+}
+function resumeGame(){
+ $('pauseScreen').style.display='none';
+ paused=false;
+}
+function exitGame(){
+ running=false;paused=false;
+ $('game').style.display='none';
+ $('pauseScreen').style.display='none';
+ moveX=0;moveY=0;
+ if(multiplayer&&socket){
+  socket.emit('leaveRoom',{room});
+  socket.disconnect();
+  socket=null;
+ }
+ otherPlayers={};
+ multiplayer=false;
+ show('home');
+}
+function joinOnline(){
+ room=$('roomCode').value.trim().toUpperCase();
+ myName=$('playerName').value.trim()||'Oyuncu';
+ const url=$('serverUrl').value.trim().replace(/\/$/,'');
+ if(!url){$('onlineStatus').textContent='Önce sunucu adresini gir.';return;}
+ if(!room){$('onlineStatus').textContent='Önce oda kodunu yaz.';return;}
+ if(typeof io==='undefined'){$('onlineStatus').textContent='Bağlantı sistemi yüklenemedi. İnterneti kontrol et.';return;}
+ $('onlineStatus').textContent='Sunucuya bağlanılıyor...';
+ connectServer(url);
+}
+function createOnline(){
+ const code='DUNYA'+Math.floor(1000+Math.random()*9000);
+ $('roomCode').value=code;
+ joinOnline();
+}
+function connectServer(url){
+ if(socket)socket.disconnect();
+ socket=io(url,{transports:['websocket','polling'],timeout:10000});
+ socket.on('connect',()=>{
+  myId=socket.id;
+  socket.emit('joinRoom',{room,name:myName});
+  $('onlineStatus').textContent='Bağlandı! Odaya giriliyor...';
+ });
+ socket.on('joined',data=>{
+  otherPlayers=data.players||{};
+  $('onlineStatus').textContent='Odaya katıldın: '+room;
+  startGame(true);
+ });
+ socket.on('playerJoined',data=>{
+  otherPlayers[data.id]={x:data.x||0,z:data.z||0,name:data.name||'Oyuncu'};
+ });
+ socket.on('playerMoved',data=>{
+  if(data.id!==myId)otherPlayers[data.id]={x:data.x,z:data.z,name:data.name||'Oyuncu'};
+ });
+ socket.on('playerLeft',data=>{
+  delete otherPlayers[data.id];
+ });
+ socket.on('connect_error',()=>{
+  $('onlineStatus').textContent='Bağlantı kurulamadı. Sunucu adresini kontrol et.';
+ });
+ socket.on('disconnect',()=>{
+  if(multiplayer&&running){
+   $('status').textContent='Bağlantı kesildi';
+  }
+ });
+}
+$('jump').addEventListener('pointerdown',e=>{
+ e.preventDefault();
+ if(!jumping&&!paused){jumping=true;vy=4.2;}
+});
+const stick=$('stick'),knob=$('knob');
+let stickPointer=null;
+function setStick(e){
+ const r=stick.getBoundingClientRect();
+ let dx=e.clientX-(r.left+r.width/2);
+ let dy=e.clientY-(r.top+r.height/2);
+ const len=Math.hypot(dx,dy),max=39;
+ if(len>max){dx=dx/len*max;dy=dy/len*max;}
+ knob.style.transform=`translate(${dx}px,${dy}px)`;
+ moveX=dx/max;moveY=dy/max;
+}
+stick.addEventListener('pointerdown',e=>{
+ stickPointer=e.pointerId;
+ stick.setPointerCapture(e.pointerId);
+ setStick(e);
+});
+stick.addEventListener('pointermove',e=>{
+ if(e.pointerId===stickPointer)setStick(e);
+});
+function releaseStick(){
+ stickPointer=null;
+ moveX=0;moveY=0;
+ knob.style.transform='translate(0,0)';
+}
+stick.addEventListener('pointerup',releaseStick);
+stick.addEventListener('pointercancel',releaseStick);
+
+let lookPointer=null,lastLookX=0,lastLookY=0;
+canvas.addEventListener('pointerdown',e=>{
+ if(e.clientX<innerWidth*.48)return;
+ lookPointer=e.pointerId;
+ lastLookX=e.clientX;lastLookY=e.clientY;
+ canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+ if(e.pointerId!==lookPointer||paused)return;
+ const factor=(sensitivity/50)*.8;
+ camX-=(e.clientX-lastLookX)*factor;
+ camY-=(e.clientY-lastLookY)*factor;
+ lastLookX=e.clientX;lastLookY=e.clientY;
+});
+function releaseLook(){lookPointer=null;}
+canvas.addEventListener('pointerup',releaseLook);
+canvas.addEventListener('pointercancel',releaseLook);
+</script>
+</body>
+  </html>
+  
