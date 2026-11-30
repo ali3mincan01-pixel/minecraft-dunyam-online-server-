@@ -6,36 +6,96 @@ const { Server } = require("socket.io");
 const app = express();
 const server = http.createServer(app);
 
+app.use(express.static(__dirname));
+
 const io = new Server(server, {
   cors: {
     origin: "*",
     methods: ["GET", "POST"]
-  },
-  transports: ["websocket", "polling"]
-});
-
-app.get("/", (req, res) => {
-  res.send("Minecraft Dünyam Online sunucusu çalışıyor!");
+  }
 });
 
 app.get("/health", (req, res) => {
-  res.json({ online: true, service: "Minecraft Dünyam Online" });
+  res.status(200).json({
+    ok: true,
+    service: "minecraft-dunyam-online-server"
+  });
 });
 
 const rooms = new Map();
 
-function safeNumber(value, fallback = 0) {
+function getNumber(value, fallback = 0) {
   const number = Number(value);
   return Number.isFinite(number) ? number : fallback;
-}
-
-function safeName(value) {
-  return String(value || "Oyuncu").trim().slice(0, 16) || "Oyuncu";
 }
 
 io.on("connection", (socket) => {
   let currentRoom = null;
   let playerName = "Oyuncu";
+
+  socket.on("joinRoom", (data = {}) => {
+    const room = String(
+      data.room || data.roomCode || "genel"
+    ).trim().slice(0, 32);
+
+    if (!room) return;
+
+    playerName = String(
+      data.name || data.playerName || "Oyuncu"
+    ).trim().slice(0, 20) || "Oyuncu";
+
+    if (currentRoom) leaveCurrentRoom();
+
+    currentRoom = room;
+    socket.join(room);
+
+    if (!rooms.has(room)) {
+      rooms.set(room, new Map());
+    }
+
+    const players = rooms.get(room);
+
+    const player = {
+      id: socket.id,
+      name: playerName,
+      x: getNumber(data.x),
+      y: getNumber(data.y),
+      z: getNumber(data.z),
+      yaw: getNumber(data.yaw),
+      pitch: getNumber(data.pitch)
+    };
+
+    players.set(socket.id, player);
+
+    socket.emit("joined", {
+      room,
+      id: socket.id,
+      players: Array.from(players.values())
+    });
+
+    socket.to(room).emit("playerJoined", player);
+  });
+
+  socket.on("playerMove", (data = {}) => {
+    if (!currentRoom || !rooms.has(currentRoom)) return;
+
+    const players = rooms.get(currentRoom);
+    const player = players.get(socket.id);
+
+    if (!player) return;
+
+    player.x = getNumber(data.x, player.x);
+    player.y = getNumber(data.y, player.y);
+    player.z = getNumber(data.z, player.z);
+    player.yaw = getNumber(data.yaw, player.yaw);
+    player.pitch = getNumber(data.pitch, player.pitch);
+
+    socket.to(currentRoom).emit("playerMoved", {
+      ...player
+    });
+  });
+
+  socket.on("leaveRoom", leaveCurrentRoom);
 
   function leaveCurrentRoom() {
     if (!currentRoom) return;
@@ -59,93 +119,12 @@ io.on("connection", (socket) => {
     currentRoom = null;
   }
 
-  socket.on("joinRoom", (data = {}) => {
-    const room = String(
-      data.room || data.roomCode || ""
-    )
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9_-]/g, "")
-      .slice(0, 20);
-
-    if (!room) {
-      socket.emit("roomError", {
-        message: "Oda kodu geçersiz."
-      });
-      return;
-    }
-
-    leaveCurrentRoom();
-
-    playerName = safeName(data.name || data.playerName);
-
-    currentRoom = room;
-    socket.join(room);
-
-    if (!rooms.has(room)) {
-      rooms.set(room, new Map());
-    }
-
-    const players = rooms.get(room);
-
-    const player = {
-      id: socket.id,
-      name: playerName,
-      x: safeNumber(data.x),
-      z: safeNumber(data.z, safeNumber(data.y))
-    };
-
-    players.set(socket.id, player);
-
-    const otherPlayers = Array.from(players.values())
-      .filter(p => p.id !== socket.id);
-
-    socket.emit("joined", {
-      room: room,
-      id: socket.id,
-      players: otherPlayers
-    });
-
-    socket.to(room).emit("playerJoined", {
-      id: socket.id,
-      name: playerName,
-      x: player.x,
-      z: player.z
-    });
-  });
-
-  socket.on("playerMove", (data = {}) => {
-    if (!currentRoom) return;
-
-    const players = rooms.get(currentRoom);
-    if (!players) return;
-
-    const player = players.get(socket.id);
-    if (!player) return;
-
-    player.x = safeNumber(data.x, player.x);
-    player.z = safeNumber(data.z, safeNumber(data.y, player.z));
-
-    socket.to(currentRoom).emit("playerMoved", {
-      id: socket.id,
-      name: player.name,
-      x: player.x,
-      z: player.z
-    });
-  });
-
-  socket.on("leaveRoom", () => {
-    leaveCurrentRoom();
-  });
-
-  socket.on("disconnect", () => {
-    leaveCurrentRoom();
-  });
+  socket.on("disconnect", leaveCurrentRoom);
 });
 
 const PORT = process.env.PORT || 3000;
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log("Minecraft Dünyam Online sunucusu çalışıyor: " + PORT);
+  console.log("Sunucu çalışıyor: " + PORT);
 });
-    
+            
