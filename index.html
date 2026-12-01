@@ -3,396 +3,713 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Minecraft Dünyam Online 2.0</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Minecraft Dünyam Online</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101820;color:white;font-family:Arial;overflow:hidden}
-button,input,select{font-size:16px;border:0;border-radius:9px;padding:12px}
-button{background:#397d48;color:white;font-weight:bold}
-button:active{filter:brightness(1.3)}
-.screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:18px;background:linear-gradient(#172b35,#263d31);overflow:auto}
-.screen.active{display:flex}
-.panel{width:min(420px,95vw);background:#17251fef;padding:20px;border:2px solid #536c5a;border-radius:15px;display:flex;flex-direction:column;gap:12px}
-h1{text-align:center;font-size:27px;margin:5px}
-h2{text-align:center;margin:4px}
-input,select{width:100%;background:#e8eee8;color:#18251d}
-.wide{width:100%}
-.small{font-size:12px;color:#c5d5c9;text-align:center}
-#game{display:none;position:absolute;inset:0;background:#82b8d5}
-canvas{width:100%;height:100%;display:block;touch-action:none}
-#hud{position:absolute;inset:0;pointer-events:none}
-#pause{position:absolute;right:12px;top:12px;pointer-events:auto}
-#jump{position:absolute;right:22px;bottom:28px;width:78px;height:78px;border-radius:50%;pointer-events:auto;background:#397d48dd}
-#stick{position:absolute;left:22px;bottom:22px;width:125px;height:125px;border-radius:50%;background:#17251f88;border:2px solid #ffffff88;pointer-events:auto;touch-action:none}
-#knob{position:absolute;left:35px;top:35px;width:52px;height:52px;border-radius:50%;background:#dce9dccc}
-#hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#17251fc9;padding:8px 12px;border-radius:8px;font-size:12px;white-space:nowrap}
-#status{position:absolute;left:10px;top:55px;background:#17251fc9;padding:7px;border-radius:8px;font-size:12px}
-#players{position:absolute;left:10px;top:88px;background:#17251fc9;padding:7px;border-radius:8px;font-size:12px;max-width:145px}
-#pauseScreen{position:absolute;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:15px}
-#pauseScreen .panel{pointer-events:auto}
+body{margin:0;overflow:hidden;background:#87ceeb;color:white;font-family:Arial;touch-action:none}
+button,input{border:2px solid #aaa;border-radius:8px;padding:9px;background:#333;color:white;font-size:14px}
+#menu{position:absolute;inset:0;background:#18202eee;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:5}
+#game{display:none;position:absolute;inset:0}
+#hud{display:none;position:absolute;inset:0;pointer-events:none}
+#hud button,#controls,#hotbar,#inventory,#pause{pointer-events:auto}
+#top{position:absolute;top:7px;left:7px;right:7px;display:flex;justify-content:space-between}
+#stats{position:absolute;top:52px;left:8px;text-shadow:1px 1px 3px black;font-size:17px}
+#controls{position:absolute;bottom:18px;left:18px;width:125px;height:125px;border-radius:50%;background:#0006;border:2px solid white}
+#stick{position:absolute;width:52px;height:52px;left:34px;top:34px;border-radius:50%;background:#fffa}
+#actions{position:absolute;right:12px;bottom:65px;display:grid;grid-template-columns:repeat(2,65px);gap:7px;pointer-events:auto}
+#hotbar{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);display:flex;gap:3px}
+#hotbar button{width:39px;height:42px;padding:1px;background:#333c}
+#hotbar button.active{border:3px solid yellow}
+#msg{position:absolute;top:90px;left:50%;transform:translateX(-50%);background:#222c;padding:7px;border-radius:7px}
+#crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:23px;text-shadow:1px 1px 3px black}
+#inventory,#pause{display:none;position:absolute;inset:6%;background:#202e;border:2px solid white;border-radius:12px;padding:12px;overflow:auto}
+#items{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+#craftgrid{display:grid;gap:4px;margin:8px 0}
+#craftgrid button{width:43px;height:43px;padding:2px}
+#pause{inset:0;background:#000c;align-items:center;justify-content:center;flex-direction:column}
 </style>
 </head>
 <body>
-
-<section id="home" class="screen active">
- <div class="panel">
-  <h1>MINECRAFT DÜNYAM</h1>
-  <h2>ONLINE 2.0</h2>
-  <button class="wide" onclick="show('single')">TEK OYUNCULU</button>
-  <button class="wide" onclick="show('multi')">ÇOK OYUNCULU</button>
-  <button class="wide" onclick="show('settings')">AYARLAR</button>
-  <p class="small">Bağımsız blok dünyası</p>
- </div>
-</section>
-
-<section id="single" class="screen">
- <div class="panel">
-  <h2>Dünya Oluştur</h2>
-  <input id="worldName" value="Yeni Dünyam" placeholder="Dünya adı">
-  <input id="seed" value="2026" placeholder="Dünya seed'i">
-  <select id="terrain">
-   <option value="normal">Normal Dünya</option>
-   <option value="mountain">Dağlık Dünya</option>
-   <option value="flat">Düz Dünya</option>
-  </select>
-  <select id="quality">
-   <option value="low">Düşük Grafik</option>
-   <option value="medium" selected>Orta Grafik</option>
-   <option value="high">Yüksek Grafik</option>
-   <option value="ultra">Ultra Grafik</option>
-  </select>
-  <button class="wide" onclick="startGame(false)">DÜNYAYA GİR</button>
-  <button class="wide" onclick="show('home')">GERİ</button>
- </div>
-</section>
-
-<section id="multi" class="screen">
- <div class="panel">
-  <h2>Çok Oyunculu</h2>
-  <input id="playerName" maxlength="16" placeholder="Oyuncu adın">
-  <input id="roomCode" maxlength="20" placeholder="Oda kodu (ör. DUNYA2026)">
-  <input id="serverUrl" placeholder="Sunucu adresi (Render adresi)">
-  <button class="wide" onclick="joinOnline()">ODAYA KATIL</button>
-  <button class="wide" onclick="createOnline()">YENİ ODA OLUŞTUR</button>
-  <p id="onlineStatus" class="small">Sunucu bağlantısı bekleniyor.</p>
-  <p class="small">Arkadaşların aynı oda kodunu kullanarak katılabilir.</p>
-  <button class="wide" onclick="show('home')">GERİ</button>
- </div>
-</section>
-
-<section id="settings" class="screen">
- <div class="panel">
-  <h2>Ayarlar</h2>
-  <label>Bakış hassasiyeti (1–100)</label>
-  <input id="sensitivity" type="number" min="1" max="100" value="50">
-  <label>Grafik kalitesi</label>
-  <select id="globalQuality">
-   <option>Düşük</option><option selected>Orta</option><option>Yüksek</option><option>Ultra</option>
-  </select>
-  <button class="wide" onclick="saveSettings()">KAYDET VE GERİ DÖN</button>
- </div>
-</section>
-
-<div id="game">
- <canvas id="world"></canvas>
- <div id="hud">
-  <div id="hint">Hareket: sol kontrol • Kamera: sağ taraf</div>
-  <div id="status">Tek oyunculu</div>
-  <div id="players"></div>
-  <button id="pause" onclick="pauseGame()">Ⅱ</button>
-  <div id="stick"><div id="knob"></div></div>
-  <button id="jump">ZIPLA</button>
- </div>
- <div id="pauseScreen">
-  <div class="panel">
-   <h2>Oyun Duraklatıldı</h2>
-   <button onclick="resumeGame()">DEVAM ET</button>
-   <button onclick="exitGame()">ANA MENÜ</button>
-  </div>
- </div>
+<div id="menu">
+<h2>🌍 Minecraft Dünyam Online</h2>
+<input id="playerName" placeholder="Oyuncu adı" maxlength="16">
+<button onclick="createRoom()">Oda Oluştur</button>
+<input id="roomCode" placeholder="Oda kodu">
+<button onclick="joinRoom()">Odaya Katıl</button>
+<div id="status">Bağlanıyor...</div>
+</div>
+<div id="game"></div>
+<div id="hud">
+<div id="top">
+<button onclick="openInventory()">🎒 Envanter</button>
+<button onclick="pauseGame()">Ⅱ</button>
+</div>
+<div id="stats">❤️ 20/20<br>🍗 20/20</div>
+<div id="crosshair">＋</div>
+<div id="controls"><div id="stick"></div></div>
+<div id="actions">
+<button onclick="jump()">ZIPLA</button>
+<button onclick="toggleSneak()">EĞİL</button>
+</div>
+<div id="hotbar"></div>
+<div id="msg"></div>
+<div id="inventory">
+<h3>🎒 Envanter</h3>
+<div id="items"></div>
+<h3 id="craftTitle">🛠️ 2×2 Üretim</h3>
+<div id="craftgrid"></div>
+<button id="craftResult" onclick="craftFromGrid()">Üret</button>
+<p id="craftInfo">Eşyaya dokunarak üretim alanına ekle. Üretim sonucuna bas.</p>
+<button onclick="closeInventory()">Kapat</button>
+</div>
+<div id="pause">
+<h2>Duraklatıldı</h2>
+<button onclick="resumeGame()">Devam Et</button>
+<button onclick="location.reload()">Ana Menü</button>
+</div>
 </div>
 
 <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
-<script>
-const screens=['home','single','multi','settings'];
-function show(id){
- screens.forEach(x=>document.getElementById(x).classList.remove('active'));
- document.getElementById(id).classList.add('active');
-}
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const SERVER='https://minecraft-dunyam-online-server.onrender.com';
+const socket=io(SERVER,{transports:['websocket','polling']});
 const $=id=>document.getElementById(id);
+const key=(x,y,z)=>`${x},${y},${z}`;
+const CHUNK=16,VIEW_DISTANCE=16;
 
-function saveSettings(){
- sensitivity=Math.max(1,Math.min(100,Number($('sensitivity').value)||50));
- localStorage.setItem('md_sensitivity',sensitivity);
- localStorage.setItem('md_quality',$('globalQuality').value);
- show('home');
-}
-$('sensitivity').value=localStorage.getItem('md_sensitivity')||50;
-$('globalQuality').value=localStorage.getItem('md_quality')||'Orta';
+const names={
+grass:'Çim',dirt:'Toprak',stone:'Taş',bedrock:'Katman kayası',
+wood:'Odun',leaves:'Yaprak',planks:'Tahta',sticks:'Çubuk',
+coal_ore:'Kömür madeni',iron_ore:'Demir madeni',gold_ore:'Altın madeni',
+diamond_ore:'Elmas madeni',coal:'Kömür',iron:'Demir',gold:'Altın',
+diamond:'Elmas',crafting_table:'Üretim masası',furnace:'Fırın',
+wooden_pickaxe:'Tahta kazma',stone_pickaxe:'Taş kazma',
+iron_pickaxe:'Demir kazma',wooden_axe:'Tahta balta',
+stone_axe:'Taş balta',wooden_sword:'Tahta kılıç',
+stone_sword:'Taş kılıç',wooden_shovel:'Tahta kürek',
+stone_shovel:'Taş kürek',apple:'Elma',bread:'Ekmek'
+};
+const placeable=['grass','dirt','stone','wood','leaves','planks','crafting_table','furnace'];
 
-const canvas=$('world');
-const ctx=canvas.getContext('2d');
-let running=false,paused=false,multiplayer=false;
-let px=0,pz=0,vy=0,jumping=false;
-let camX=0,camY=0,lookX=0,lookY=0;
-let moveX=0,moveY=0,lastTime=0;
-let worldSeed=2026,worldType='normal';
-let sensitivity=50;
-let socket=null;
-let myId=null;
-let room='';
-let myName='Oyuncu';
-let otherPlayers={};
-let lastSend=0;
+let scene,camera,renderer,materials={},blockGeometry;
+let world=new Map();
+let blockData=new Map();
+let chunks=new Map();
+let loadedChunks=new Set();
+let players=new Map();
+let mobsData=new Map();
+let mobMeshes=new Map();
+let room='',name='';
+let px=0,py=.5,pz=0,yaw=0,pitch=0,vy=0;
+let onGround=true,started=false;
+let move={x:0,z:0};
+let selected='grass',lastMove=0;
+let sneaking=false,health=20,hunger=20;
+let craftSlots=[],craftSize=2,craftTableOpen=false;
+let down=null,breakTimer=null,breakReady=false;
+let lastChunkUpdate=0,lastMobUpdate=0;
+let inventory={
+grass:20,dirt:30,stone:10,wood:0,leaves:0,planks:0,sticks:0,
+coal:0,iron:0,gold:0,diamond:0,apple:0,bread:0,
+crafting_table:0,furnace:0,wooden_pickaxe:0,stone_pickaxe:0,
+iron_pickaxe:0,wooden_axe:0,stone_axe:0,wooden_sword:0,
+stone_sword:0,wooden_shovel:0,stone_shovel:0
+};
 
-function resize(){
- const dpr=Math.min(devicePixelRatio||1,1.5);
- canvas.width=innerWidth*dpr;
- canvas.height=innerHeight*dpr;
- ctx.setTransform(dpr,0,0,dpr,0,0);
+function say(t){
+ $('msg').textContent=t;
+ setTimeout(()=>$('msg').textContent='',2000);
 }
-addEventListener('resize',resize);
-resize();
 
-function randomHeight(x,z){
- if(worldType==='flat')return 0;
- let n=Math.sin((x+worldSeed)*.16)*1.5+
- Math.cos((z-worldSeed)*.13)*1.4+
- Math.sin((x+z)*.08)*1.3;
- if(worldType==='mountain')n*=2.2;
- return Math.floor(n);
-}
-function heightAt(x,z){return randomHeight(Math.floor(x),Math.floor(z));}
-function project(x,z,y){
- return {
-  x:(x-z)*24+innerWidth/2+camX,
-  y:(x+z)*12.5+innerHeight/2+camY-y*20
- };
-}
-function polygon(points,color){
- ctx.beginPath();
- ctx.moveTo(points[0][0],points[0][1]);
- for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
- ctx.closePath();
- ctx.fillStyle=color;
- ctx.fill();
-}
-function drawBlock(x,z,h){
- const p=project(x,z,h);
- const a=[p.x,p.y],b=[p.x+24,p.y+12.5],
- c=[p.x,p.y+25],d=[p.x-24,p.y+12.5];
- polygon([a,b,c,d],'#69a84e');
- polygon([d,c,[c[0],c[1]+h*20],[d[0],d[1]+h*20]],'#795536');
- polygon([b,c,[c[0],c[1]+h*20],[b[0],b[1]+h*20]],'#5a402b');
-}
-function drawTree(x,z){
- let h=heightAt(x,z),p=project(x,z,h);
- ctx.fillStyle='#70472a';
- ctx.fillRect(p.x-5,p.y-45,10,45);
- ctx.fillStyle='#236d38';
- ctx.beginPath();ctx.arc(p.x,p.y-53,20,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#398c45';
- ctx.beginPath();ctx.arc(p.x-10,p.y-61,12,0,Math.PI*2);ctx.fill();
-}
-function drawCharacter(x,z,name,color,isMe){
- const p=project(x,z,heightAt(x,z));
- ctx.fillStyle=color;
- ctx.fillRect(p.x-9,p.y-39,18,28);
- ctx.fillStyle='#e3b78c';
- ctx.fillRect(p.x-8,p.y-53,16,15);
- ctx.fillStyle='#26352a';
- ctx.fillRect(p.x-8,p.y-11,6,12);
- ctx.fillRect(p.x+2,p.y-11,6,12);
- ctx.font='12px Arial';
- ctx.textAlign='center';
- ctx.fillStyle='white';
- ctx.strokeStyle='#17251f';
- ctx.lineWidth=3;
- ctx.strokeText(name,p.x,p.y-62);
- ctx.fillText(name,p.x,p.y-62);
-}
-function drawPlayer(){
- const p=project(px,pz,heightAt(px,pz));
- const jumpHeight=vy>0||jumping?Math.max(0,vy*7):0;
- ctx.fillStyle='#243cba';
- ctx.fillRect(p.x-9,p.y-39-jumpHeight,18,28);
- ctx.fillStyle='#e3b78c';
- ctx.fillRect(p.x-8,p.y-53-jumpHeight,16,15);
- ctx.fillStyle='#26352a';
- ctx.fillRect(p.x-8,p.y-11-jumpHeight,6,12);
- ctx.fillRect(p.x+2,p.y-11-jumpHeight,6,12);
-}
-function draw(){
- ctx.clearRect(0,0,innerWidth,innerHeight);
- const range=11;
- for(let sum=-range*2;sum<=range*2;sum++){
-  for(let x=-range;x<=range;x++){
-   let z=sum-x;
-   if(Math.abs(z)>range)continue;
-   const wx=Math.floor(px)+x,wz=Math.floor(pz)+z;
-   drawBlock(wx,wz,heightAt(wx,wz));
-   if(Math.abs(wx*13+wz*7+worldSeed)%31===0)drawTree(wx,wz);
-  }
+socket.on('connect',()=>$('status').textContent='Sunucu bağlantısı hazır');
+socket.on('connect_error',()=>$('status').textContent='Sunucuya bağlanılamadı');
+
+socket.on('joined',d=>{
+ room=d.room;
+ if(!started)startGame();
+
+ for(const b of d.world||[]){
+  if(b.type==='air')removeBlock(b.x,b.y,b.z,false);
+  else addBlock(b.x,b.y,b.z,b.type,false);
  }
- for(const id in otherPlayers){
-  const p=otherPlayers[id];
-  drawCharacter(p.x,p.z,p.name||'Oyuncu','#b84cba',false);
- }
- drawPlayer();
-}
-function loop(t){
- if(!running)return;
- const dt=Math.min((t-lastTime)/1000,.04);
- lastTime=t;
- if(!paused){
-  const speed=2.1;
-  px+=moveX*speed*dt;
-  pz+=moveY*speed*dt;
-  if(jumping){
-   vy-=8.5*dt;
-   if(vy<=0){vy=0;jumping=false;}
-  }
-  camX+=(lookX-camX)*.12;
-  camY+=(lookY-camY)*.12;
-  if(multiplayer&&socket&&socket.connected&&t-lastSend>100){
-   socket.emit('playerMove',{room,x:px,z:pz});
-   lastSend=t;
-  }
-  draw();
- }
- requestAnimationFrame(loop);
-}
-function startGame(online){
- multiplayer=online;
- px=0;pz=0;vy=0;jumping=false;
- camX=0;camY=0;
- screens.forEach(x=>$(x).classList.remove('active'));
+ for(const p of d.players||[])addPlayer(p);
+ syncMobs(d.mobs||[]);
+ updateChunkVisibility(true);
+ updateMobVisibility(true);
+
+ $('menu').style.display='none';
  $('game').style.display='block';
- $('pauseScreen').style.display='none';
- $('status').textContent=online?'Çevrim içi oda: '+room:'Tek oyunculu';
- $('players').textContent=online?'Oyuncular bağlanıyor...':'';
- paused=false;running=true;
- lastTime=performance.now();
- requestAnimationFrame(loop);
-}
-function pauseGame(){
- paused=true;
- $('pauseScreen').style.display='flex';
-}
-function resumeGame(){
- $('pauseScreen').style.display='none';
- paused=false;
-}
-function exitGame(){
- running=false;paused=false;
- $('game').style.display='none';
- $('pauseScreen').style.display='none';
- moveX=0;moveY=0;
- if(multiplayer&&socket){
-  socket.emit('leaveRoom',{room});
-  socket.disconnect();
-  socket=null;
- }
- otherPlayers={};
- multiplayer=false;
- show('home');
-}
-function joinOnline(){
- room=$('roomCode').value.trim().toUpperCase();
- myName=$('playerName').value.trim()||'Oyuncu';
- const url=$('serverUrl').value.trim().replace(/\/$/,'');
- if(!url){$('onlineStatus').textContent='Önce sunucu adresini gir.';return;}
- if(!room){$('onlineStatus').textContent='Önce oda kodunu yaz.';return;}
- if(typeof io==='undefined'){$('onlineStatus').textContent='Bağlantı sistemi yüklenemedi. İnterneti kontrol et.';return;}
- $('onlineStatus').textContent='Sunucuya bağlanılıyor...';
- connectServer(url);
-}
-function createOnline(){
- const code='DUNYA'+Math.floor(1000+Math.random()*9000);
- $('roomCode').value=code;
- joinOnline();
-}
-function connectServer(url){
- if(socket)socket.disconnect();
- socket=io(url,{transports:['websocket','polling'],timeout:10000});
- socket.on('connect',()=>{
-  myId=socket.id;
-  socket.emit('joinRoom',{room,name:myName});
-  $('onlineStatus').textContent='Bağlandı! Odaya giriliyor...';
- });
- socket.on('joined',data=>{
-  otherPlayers=data.players||{};
-  $('onlineStatus').textContent='Odaya katıldın: '+room;
-  startGame(true);
- });
- socket.on('playerJoined',data=>{
-  otherPlayers[data.id]={x:data.x||0,z:data.z||0,name:data.name||'Oyuncu'};
- });
- socket.on('playerMoved',data=>{
-  if(data.id!==myId)otherPlayers[data.id]={x:data.x,z:data.z,name:data.name||'Oyuncu'};
- });
- socket.on('playerLeft',data=>{
-  delete otherPlayers[data.id];
- });
- socket.on('connect_error',()=>{
-  $('onlineStatus').textContent='Bağlantı kurulamadı. Sunucu adresini kontrol et.';
- });
- socket.on('disconnect',()=>{
-  if(multiplayer&&running){
-   $('status').textContent='Bağlantı kesildi';
-  }
- });
-}
-$('jump').addEventListener('pointerdown',e=>{
- e.preventDefault();
- if(!jumping&&!paused){jumping=true;vy=4.2;}
+ $('hud').style.display='block';
+ say('Oda: '+room);
 });
-const stick=$('stick'),knob=$('knob');
-let stickPointer=null;
-function setStick(e){
- const r=stick.getBoundingClientRect();
- let dx=e.clientX-(r.left+r.width/2);
- let dy=e.clientY-(r.top+r.height/2);
- const len=Math.hypot(dx,dy),max=39;
- if(len>max){dx=dx/len*max;dy=dy/len*max;}
- knob.style.transform=`translate(${dx}px,${dy}px)`;
- moveX=dx/max;moveY=dy/max;
-}
-stick.addEventListener('pointerdown',e=>{
- stickPointer=e.pointerId;
- stick.setPointerCapture(e.pointerId);
- setStick(e);
-});
-stick.addEventListener('pointermove',e=>{
- if(e.pointerId===stickPointer)setStick(e);
-});
-function releaseStick(){
- stickPointer=null;
- moveX=0;moveY=0;
- knob.style.transform='translate(0,0)';
-}
-stick.addEventListener('pointerup',releaseStick);
-stick.addEventListener('pointercancel',releaseStick);
 
-let lookPointer=null,lastLookX=0,lastLookY=0;
-canvas.addEventListener('pointerdown',e=>{
- if(e.clientX<innerWidth*.48)return;
- lookPointer=e.pointerId;
- lastLookX=e.clientX;lastLookY=e.clientY;
- canvas.setPointerCapture(e.pointerId);
+socket.on('playerJoined',p=>{
+ addPlayer(p);
+ say(p.name+' katıldı');
 });
-canvas.addEventListener('pointermove',e=>{
- if(e.pointerId!==lookPointer||paused)return;
- const factor=(sensitivity/50)*.8;
- camX-=(e.clientX-lastLookX)*factor;
- camY-=(e.clientY-lastLookY)*factor;
- lastLookX=e.clientX;lastLookY=e.clientY;
+
+socket.on('playerMoved',p=>{
+ const o=players.get(p.id);
+ if(o){
+  o.position.set(p.x,p.y+.8,p.z);
+  o.rotation.y=p.yaw||0;
+  o.scale.y=p.sneaking?.65:1;
+ }
 });
-function releaseLook(){lookPointer=null;}
-canvas.addEventListener('pointerup',releaseLook);
-canvas.addEventListener('pointercancel',releaseLook);
-</script>
-</body>
-  </html>
-  
+
+socket.on('playerLeft',d=>{
+ const o=players.get(d.id);
+ if(o){
+  scene.remove(o);
+  players.delete(d.id);
+ }
+});
+
+socket.on('blockChanged',b=>addBlock(b.x,b.y,b.z,b.type,false));
+socket.on('blockRemoved',b=>removeBlock(b.x,b.y,b.z,false));
+
+socket.on('mobsUpdate',list=>syncMobs(list));
+socket.on('mobChanged',mob=>{
+ if(mob.health<=0){
+  mobsData.delete(mob.id);
+  removeMobMesh(mob.id);
+ }else{
+  mobsData.set(mob.id,mob);
+  updateMobMesh(mob);
+ }
+});
+
+function createRoom(){
+ name=$('playerName').value.trim()||'Oyuncu';
+ room=Math.random().toString(36).slice(2,8).toUpperCase();
+ connectRoom();
+}
+
+function joinRoom(){
+ name=$('playerName').value.trim()||'Oyuncu';
+ room=$('roomCode').value.trim().toUpperCase();
+ if(room)connectRoom();
+ else say('Oda kodunu yaz');
+}
+
+function connectRoom(){
+ if(socket.connected)socket.emit('joinRoom',{room,name,x:px,y:py,z:pz,yaw,pitch});
+ else say('Sunucuya bağlanılıyor');
+}
+
+window.createRoom=createRoom;
+window.joinRoom=joinRoom;
+
+function pixelMaterial(base,seed){
+ const c=document.createElement('canvas');
+ c.width=c.height=16;
+ const ctx=c.getContext('2d');
+ let n=seed;
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+  n=(n*9301+49297)%233280;
+  let v=(n/233280-.5)*48;
+  ctx.fillStyle=`rgb(${Math.max(0,Math.min(255,base[0]+v))},${Math.max(0,Math.min(255,base[1]+v))},${Math.max(0,Math.min(255,base[2]+v))})`;
+  ctx.fillRect(x,y,1,1);
+ }
+ const t=new THREE.CanvasTexture(c);
+ t.magFilter=THREE.NearestFilter;
+ t.minFilter=THREE.NearestFilter;
+ return new THREE.MeshLambertMaterial({map:t});
+}
+
+function startGame(){
+ started=true;
+ scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x87ceeb);
+ scene.fog=new THREE.Fog(0x87ceeb,11,VIEW_DISTANCE);
+ camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,VIEW_DISTANCE+2);
+ renderer=new THREE.WebGLRenderer({antialias:false});
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1));
+ $('game').appendChild(renderer.domElement);
+
+ scene.add(new THREE.HemisphereLight(0xffffff,0x667744,2));
+ const sun=new THREE.DirectionalLight(0xffffff,1.2);
+ sun.position.set(20,35,10);
+ scene.add(sun);
+
+ blockGeometry=new THREE.BoxGeometry(1,1,1);
+
+ materials.grass=pixelMaterial([75,160,45],1);
+ materials.dirt=pixelMaterial([125,78,43],2);
+ materials.stone=pixelMaterial([120,120,120],3);
+ materials.bedrock=pixelMaterial([35,35,40],4);
+ materials.wood=pixelMaterial([125,78,35],5);
+ materials.leaves=pixelMaterial([40,125,35],6);
+ materials.planks=pixelMaterial([170,125,65],7);
+ materials.crafting_table=pixelMaterial([150,95,40],8);
+ materials.furnace=pixelMaterial([90,90,90],9);
+ materials.coal_ore=pixelMaterial([55,55,55],10);
+ materials.iron_ore=pixelMaterial([150,110,95],11);
+ materials.gold_ore=pixelMaterial([220,180,35],12);
+ materials.diamond_ore=pixelMaterial([20,190,190],13);
+
+ generateWorld();
+ camera.position.set(px,py+1.62,pz);
+ updateChunkVisibility(true);
+ updateHotbar();
+ updateStats();
+ animate();
+}
+
+function rand(x,y,z){
+ let n=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;
+ return n-Math.floor(n);
+}
+
+function chunkKey(x,z){
+ return `${Math.floor(x/CHUNK)},${Math.floor(z/CHUNK)}`;
+}
+
+function generateWorld(){
+ for(let x=-16;x<16;x++)for(let z=-16;z<16;z++){
+  addBlock(x,0,z,'grass',false);
+  for(let y=-1;y>=-7;y--){
+   let type=y>=-2?'dirt':'stone';
+   if(y<=-3&&rand(x,y,z)>.94)type='coal_ore';
+   if(y<=-4&&rand(x+8,y,z)>.975)type='iron_ore';
+   if(y<=-5&&rand(x-4,y,z)>.989)type='gold_ore';
+   if(y<=-6&&rand(x+2,y,z)>.996)type='diamond_ore';
+   addBlock(x,y,z,type,false);
+  }
+  addBlock(x,-8,z,'bedrock',false);
+ }
+ for(let x=-14;x<=14;x+=6)for(let z=-14;z<=14;z+=7){
+  if(Math.abs(x)>4||Math.abs(z)>4)makeTree(x,z);
+ }
+}
+
+function makeTree(x,z){
+ for(let y=1;y<=4;y++)addBlock(x,y,z,'wood',false);
+ for(let y=3;y<=5;y++)for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
+  if(Math.abs(dx)+Math.abs(dz)<4&&!(dx===0&&dz===0&&y<5))
+   addBlock(x+dx,y,z+dz,'leaves',false);
+ }
+}
+
+function createBlockMesh(b){
+ const m=new THREE.Mesh(blockGeometry,materials[b.type]);
+ m.position.set(b.x,b.y,b.z);
+ m.userData={x:b.x,y:b.y,z:b.z,type:b.type};
+ return m;
+}
+
+function addBlock(x,y,z,type,send=true){
+ if(!materials[type])return;
+ const k=key(x,y,z);
+ const old=blockData.get(k);
+ if(old){
+  const oldChunk=chunkKey(x,z);
+  if(chunks.has(oldChunk))chunks.get(oldChunk).delete(k);
+ }
+ const b={x,y,z,type};
+ blockData.set(k,b);
+ const ck=chunkKey(x,z);
+ if(!chunks.has(ck))chunks.set(ck,new Set());
+ chunks.get(ck).add(k);
+
+ if(loadedChunks.has(ck)){
+  const oldMesh=world.get(k);
+  if(oldMesh)scene.remove(oldMesh);
+  const mesh=createBlockMesh(b);
+  scene.add(mesh);
+  world.set(k,mesh);
+ }
+ if(send)socket.emit('blockChange',{x,y,z,type});
+}
+
+function removeBlock(x,y,z,send=true){
+ const k=key(x,y,z);
+ const b=blockData.get(k);
+ if(!b)return;
+
+ const ck=chunkKey(x,z);
+ blockData.delete(k);
+ if(chunks.has(ck))chunks.get(ck).delete(k);
+
+ const mesh=world.get(k);
+ if(mesh){
+  scene.remove(mesh);
+  world.delete(k);
+ }
+ if(send)socket.emit('blockRemove',{x,y,z});
+}
+
+function loadChunk(ck){
+ if(loadedChunks.has(ck))return;
+ const set=chunks.get(ck);
+ if(!set)return;
+ loadedChunks.add(ck);
+ for(const k of set){
+  const b=blockData.get(k);
+  if(!b||world.has(k))continue;
+  const mesh=createBlockMesh(b);
+  scene.add(mesh);
+  world.set(k,mesh);
+ }
+}
+
+function unloadChunk(ck){
+ if(!loadedChunks.has(ck))return;
+ const set=chunks.get(ck);
+ if(set){
+  for(const k of set){
+   const mesh=world.get(k);
+   if(mesh){
+    scene.remove(mesh);
+    world.delete(k);
+   }
+  }
+ }
+ loadedChunks.delete(ck);
+}
+
+const frustum=new THREE.Frustum();
+const viewMatrix=new THREE.Matrix4();
+
+function updateFrustum(){
+ camera.updateMatrixWorld();
+ viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+ frustum.setFromProjectionMatrix(viewMatrix);
+}
+
+function updateChunkVisibility(force=false){
+ if(!camera||!scene)return;
+ updateFrustum();
+
+ const wanted=new Set();
+ for(const ck of chunks.keys()){
+  const parts=ck.split(',').map(Number);
+  const cx=parts[0],cz=parts[1];
+  const minX=cx*CHUNK-.5,maxX=minX+CHUNK;
+  const minZ=cz*CHUNK-.5,maxZ=minZ+CHUNK;
+  const box=new THREE.Box3(
+   new THREE.Vector3(minX,-9,minZ),
+   new THREE.Vector3(maxX,7,maxZ)
+  );
+  const nearest=box.clampPoint(camera.position,new THREE.Vector3());
+  const distance=nearest.distanceTo(camera.position);
+  if(distance<=VIEW_DISTANCE&&frustum.intersectsBox(box))wanted.add(ck);
+ }
+
+ for(const ck of wanted)loadChunk(ck);
+ for(const ck of [...loadedChunks]){
+  if(!wanted.has(ck))unloadChunk(ck);
+ }
+}
+
+function blockAt(x,y,z){
+ return blockData.has(key(Math.round(x),Math.round(y),Math.round(z)));
+}
+
+function collides(x,feet,z){
+ for(const dx of [-.25,.25])for(const dz of [-.25,.25])for(const h of [.12,.85,1.55]){
+  if(blockAt(x+dx,feet+h,z+dz))return true;
+ }
+ return false;
+}
+
+function groundTop(x,z,feet){
+ let best=-100;
+ for(let dx of [-.2,0,.2])for(let dz of [-.2,0,.2])for(let y=Math.floor(feet)-2;y<=Math.floor(feet)+1;y++){
+  const b=blockData.get(key(Math.round(x+dx),y,Math.round(z+dz)));
+  if(b&&b.type!=='leaves'){
+   const top=y+.5;
+   if(top<=feet+.08&&top>best)best=top;
+  }
+ }
+ return best;
+}
+
+const ray=new THREE.Raycaster();
+
+function target(){
+ ray.setFromCamera(new THREE.Vector2(0,0),camera);
+ const hits=ray.intersectObjects([...world.values()]);
+ return hits[0]&&hits[0].distance<6?hits[0]:null;
+}
+
+/* CANLILAR */
+
+const mobMaterials={
+ zombie:new THREE.MeshLambertMaterial({color:0x398b45}),
+ zombieClothes:new THREE.MeshLambertMaterial({color:0x315caa}),
+ cow:new THREE.MeshLambertMaterial({color:0xe9e5d8}),
+ cowSpots:new THREE.MeshLambertMaterial({color:0x68432b}),
+ sheep:new THREE.MeshLambertMaterial({color:0xe8e8e8}),
+ face:new THREE.MeshLambertMaterial({color:0xb98c75}),
+ legs:new THREE.MeshLambertMaterial({color:0x51402e})
+};
+
+const mobBox=new THREE.BoxGeometry(1,1,1);
+
+function mobPart(group,mat,x,y,z,sx,sy,sz,id){
+ const m=new THREE.Mesh(mobBox,mat);
+ m.position.set(x,y,z);
+ m.scale.set(sx,sy,sz);
+ m.userData.mobId=id;
+ group.add(m);
+}
+
+function createMob(mob){
+ const g=new THREE.Group();
+ g.userData.mobId=mob.id;
+
+ if(mob.type==='zombie'){
+  mobPart(g,mobMaterials.zombie,0,1.15,0,.55,.65,.3,mob.id);
+  mobPart(g,mobMaterials.zombie,0,1.72,0,.48,.48,.45,mob.id);
+  mobPart(g,mobMaterials.zombieClothes,0,.55,0,.55,.55,.3,mob.id);
+  mobPart(g,mobMaterials.zombieClothes,-.38,1.12,0,.2,.65,.22,mob.id);
+  mobPart(g,mobMaterials.zombieClothes,.38,1.12,0,.2,.65,.22,mob.id);
+ }else{
+  const mat=mob.type==='cow'?mobMaterials.cow:mobMaterials.sheep;
+  mobPart(g,mat,0,.85,0,.9,.75,.55,mob.id);
+  mobPart(g,mob.type==='cow'?mobMaterials.face:mat,0,1.05,.48,.38,.38,.38,mob.id);
+  if(mob.type==='cow'){
+   mobPart(g,mobMaterials.cowSpots,-.25,1.1,.05,.12,.22,.1,mob.id);
+   mobPart(g,mobMaterials.cowSpots,.25,.85,-.05,.12,.2,.1,mob.id);
+  }
+  for(const x of [-.3,.3])for(const z of [-.18,.18])
+   mobPart(g,mobMaterials.legs,x,.28,z,.14,.55,.14,mob.id);
+ }
+ g.position.set(mob.x,mob.y,mob.z);
+ g.rotation.y=mob.yaw||0;
+ scene.add(g);
+ mobMeshes.set(mob.id,g);
+ return g;
+}
+
+function removeMobMesh(id){
+ const g=mobMeshes.get(id);
+ if(g){
+  scene.remove(g);
+  mobMeshes.delete(id);
+ }
+}
+
+function updateMobMesh(mob){
+ const g=mobMeshes.get(mob.id);
+ if(g){
+  g.position.set(mob.x,mob.y,mob.z);
+  g.rotation.y=mob.yaw||0;
+ }
+}
+
+function syncMobs(list){
+ const keep=new Set();
+ for(const mob of list){
+  keep.add(mob.id);
+  mobsData.set(mob.id,mob);
+  if(mobMeshes.has(mob.id))updateMobMesh(mob);
+ }
+ for(const id of [...mobsData.keys()]){
+  if(!keep.has(id)){
+   mobsData.delete(id);
+   removeMobMesh(id);
+  }
+ }
+ updateMobVisibility(true);
+}
+
+function updateMobVisibility(force=false){
+ if(!camera||!room)return;
+ updateFrustum();
+ const visible=[];
+
+ for(const mob of mobsData.values()){
+  const center=new THREE.Vector3(mob.x,mob.y+.8,mob.z);
+  const distance=center.distanceTo(camera.position);
+  const sphere=new THREE.Sphere(center,1.3);
+  const canSee=distance<=VIEW_DISTANCE&&frustum.intersectsSphere(sphere);
+
+  if(canSee){
+   visible.push(mob.id);
+   if(!mobMeshes.has(mob.id))createMob(mob);
+   else updateMobMesh(mob);
+  }else{
+   removeMobMesh(mob.id);
+  }
+ }
+ socket.emit('mobVisibility',visible);
+}
+
+function mobTarget(){
+ ray.setFromCamera(new THREE.Vector2(0,0),camera);
+ const groups=[...mobMeshes.values()];
+ if(!groups.length)return null;
+ const hits=ray.intersectObjects(groups,true);
+ return hits[0]&&hits[0].distance<5?hits[0]:null;
+}
+
+function hitMob(){
+ const h=mobTarget();
+ if(!h)return false;
+ const id=h.object.userData.mobId;
+ if(id)socket.emit('mobHit',{id});
+ return !!id;
+}
+
+/* BLOK KIRMA VE KOYMA */
+
+function breakBlock(){
+ const mh=mobTarget();
+ const bh=target();
+
+ if(mh&&(!bh||mh.distance<bh.distance)){
+  hitMob();
+  return;
+ }
+ if(!bh)return;
+
+ const b=bh.object.userData;
+ if(b.type==='bedrock')return say('Katman kayası kırılamaz');
+
+ let item=b.type.endsWith('_ore')?b.type.replace('_ore',''):b.type;
+ if(item==='leaves'&&Math.random()<.12)inventory.apple++;
+ inventory[item]=(inventory[item]||0)+1;
+ removeBlock(b.x,b.y,b.z);
+ updateItems();
+ say((names[b.type]||b.type)+' kırıldı');
+}
+
+function placeBlock(){
+ if(!placeable.includes(selected)||(inventory[selected]||0)<=0)return;
+ const h=target();
+ if(!h)return;
+
+ const n=h.face.normal,b=h.object.userData;
+ const x=b.x+n.x,y=b.y+n.y,z=b.z+n.z;
+
+ if(Math.abs(x-px)<.8&&Math.abs(z-pz)<.8&&y>=py-1&&y<=py+2)return;
+ addBlock(x,y,z,selected);
+ inventory[selected]--;
+ updateItems();
+}
+
+function interact(){
+ const mh=mobTarget();
+ const bh=target();
+ if(mh&&(!bh||mh.distance<bh.distance)){
+  hitMob();
+  return;
+ }
+ if(!bh)return;
+
+ if(bh.object.userData.type==='crafting_table'){
+  craftTableOpen=true;
+  craftSize=3;
+  craftSlots=Array(9).fill(null);
+  openInventory();
+  say('3×3 üretim masası açıldı');
+  return;
+ }
+ if(placeable.includes(selected))placeBlock();
+}
+
+function addPlayer(p){
+ if(!p||p.id===socket.id||players.has(p.id))return;
+ const m=new THREE.Mesh(
+  new THREE.BoxGeometry(.65,1.6,.65),
+  new THREE.MeshLambertMaterial({color:0x3366dd})
+ );
+ m.position.set(p.x,p.y+.8,p.z);
+ scene.add(m);
+ players.set(p.id,m);
+}
+
+function jump(){
+ if(onGround){
+  vy=.22;
+  onGround=false;
+ }
+}
+
+function toggleSneak(){
+ sneaking=!sneaking;
+ say(sneaking?'Eğildin':'Ayağa kalktın');
+}
+
+/* OYUN DÖNGÜSÜ */
+
+function animate(){
+ requestAnimationFrame(animate);
+ if(!started)return;
+
+ const speed=sneaking?.055:.115;
+ const dx=(-Math.sin(yaw)*move.z+Math.cos(yaw)*move.x)*speed;
+ const dz=(-Math.cos(yaw)*move.z-Math.sin(yaw)*move.x)*speed;
+
+ if(!collides(px+dx,py,pz))px+=dx;
+ if(!collides(px,py,pz+dz))pz+=dz;
+
+ const old=py;
+ vy-=.012;
+ py+=vy;
+ const floor=groundTop(px,pz,old);
+
+ if(vy<=0&&floor>-50&&py<=floor){
+  py=floor;
+  vy=0;
+  onGround=true;
+ }else onGround=false;
+
+ if(py< -7.5){
+  py=-7.5;
+  vy=0;
+  onGround=true;
+ }
+
+ if(collides(px,py,pz)){
+  py=old;
+  vy=0;
+  onGround=true;
+ }
+
+ camera.position.set(px,py+(sneaking?1.05:1.62),pz);
+ camera.rotation.order='YXZ';
+ camera.rotation.y=yaw;
+ camera.rotation.x=pitch;
+
+ const now=Date.now();
+ if(now-lastChunkUpdate>350){
+  updateChunkVisibility();
+  lastChunkUpdate=now;
+ }
+ if(now-lastMobUpdate>650){
+  updateMobVisibility();
+  lastMobUpdate=now;
+ }
+
+ renderer.render(scene,camera);
+
+ if(now-lastMove>100){
+  socket.emit('playerMove',{x:px,y:py,z:pz,yaw,pitch,sneaking});
+  lastMove=now;
+ }
+}
+
+/* TELEFON KONTROLLERİ */
+
+const joy=$('controls'),stick=$('stick');
+let joyId=null;
+
+joy.addEventListener('pointerdown',e=>{
+ joyId=e.pointerId;
+ joy.setPointerCapture(joyId);
+ joyMove(e);
+});
+
+joy.addEventListener('pointermove',e=>{
+ if(e.pointerId===joyId)joyMove(e);
+});
+
+function joyMove(e){
+ const r=joy.getB
