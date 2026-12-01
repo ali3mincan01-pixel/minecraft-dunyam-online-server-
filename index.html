@@ -11,13 +11,14 @@ body{margin:0;overflow:hidden;background:#87ceeb;color:white;font-family:Arial;t
 button,input{border:2px solid #aaa;border-radius:8px;padding:9px;background:#333;color:white;font-size:14px}
 #menu{position:absolute;inset:0;background:#18202eee;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:5}
 #game{display:none;position:absolute;inset:0}
+#game canvas{display:block;width:100%;height:100%;touch-action:none}
 #hud{display:none;position:absolute;inset:0;pointer-events:none}
 #hud button,#controls,#hotbar,#inventory,#pause{pointer-events:auto}
 #top{position:absolute;top:7px;left:7px;right:7px;display:flex;justify-content:space-between}
 #stats{position:absolute;top:52px;left:8px;text-shadow:1px 1px 3px black;font-size:17px}
-#controls{position:absolute;bottom:18px;left:18px;width:125px;height:125px;border-radius:50%;background:#0006;border:2px solid white}
+#controls{position:absolute;bottom:18px;left:18px;width:125px;height:125px;border-radius:50%;background:#0006;border:2px solid white;touch-action:none}
 #stick{position:absolute;width:52px;height:52px;left:34px;top:34px;border-radius:50%;background:#fffa}
-#actions{position:absolute;right:12px;bottom:65px;display:grid;grid-template-columns:repeat(2,65px);gap:7px;pointer-events:auto}
+#actions{position:absolute;right:12px;bottom:65px;display:grid;grid-template-columns:repeat(2,65px);gap:7px}
 #hotbar{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);display:flex;gap:3px}
 #hotbar button{width:39px;height:42px;padding:1px;background:#333c}
 #hotbar button.active{border:3px solid yellow}
@@ -25,7 +26,7 @@ button,input{border:2px solid #aaa;border-radius:8px;padding:9px;background:#333
 #crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:23px;text-shadow:1px 1px 3px black}
 #inventory,#pause{display:none;position:absolute;inset:6%;background:#202e;border:2px solid white;border-radius:12px;padding:12px;overflow:auto}
 #items{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
-#craftgrid{display:grid;gap:4px;margin:8px 0}
+#craftgrid{display:grid;gap:4px;margin:8px 0;grid-template-columns:repeat(3,43px)}
 #craftgrid button{width:43px;height:43px;padding:2px}
 #pause{inset:0;background:#000c;align-items:center;justify-content:center;flex-direction:column}
 </style>
@@ -37,679 +38,207 @@ button,input{border:2px solid #aaa;border-radius:8px;padding:9px;background:#333
 <button onclick="createRoom()">Oda Oluştur</button>
 <input id="roomCode" placeholder="Oda kodu">
 <button onclick="joinRoom()">Odaya Katıl</button>
-<div id="status">Bağlanıyor...</div>
+<div id="status">Sunucuya bağlanılıyor...</div>
 </div>
 <div id="game"></div>
 <div id="hud">
-<div id="top">
-<button onclick="openInventory()">🎒 Envanter</button>
-<button onclick="pauseGame()">Ⅱ</button>
-</div>
+<div id="top"><button onclick="openInventory()">🎒 Envanter</button><button onclick="pauseGame()">Ⅱ</button></div>
 <div id="stats">❤️ 20/20<br>🍗 20/20</div>
 <div id="crosshair">＋</div>
 <div id="controls"><div id="stick"></div></div>
-<div id="actions">
-<button onclick="jump()">ZIPLA</button>
-<button onclick="toggleSneak()">EĞİL</button>
-</div>
-<div id="hotbar"></div>
-<div id="msg"></div>
+<div id="actions"><button onclick="jump()">ZIPLA</button><button onclick="toggleSneak()">EĞİL</button><button onclick="breakBlock()">KIR</button><button onclick="interact()">KOY</button></div>
+<div id="hotbar"></div><div id="msg"></div>
 <div id="inventory">
-<h3>🎒 Envanter</h3>
-<div id="items"></div>
-<h3 id="craftTitle">🛠️ 2×2 Üretim</h3>
-<div id="craftgrid"></div>
-<button id="craftResult" onclick="craftFromGrid()">Üret</button>
-<p id="craftInfo">Eşyaya dokunarak üretim alanına ekle. Üretim sonucuna bas.</p>
+<h3>🎒 Envanter</h3><div id="items"></div>
+<h3 id="craftTitle">🛠️ 2×2 Üretim</h3><div id="craftgrid"></div>
+<button onclick="craftFromGrid()">Üret</button>
+<p id="craftInfo">Eşyaya dokunarak üretim alanına ekle.</p>
 <button onclick="closeInventory()">Kapat</button>
 </div>
-<div id="pause">
-<h2>Duraklatıldı</h2>
-<button onclick="resumeGame()">Devam Et</button>
-<button onclick="location.reload()">Ana Menü</button>
+<div id="pause"><h2>Duraklatıldı</h2><button onclick="resumeGame()">Devam Et</button><button onclick="location.reload()">Ana Menü</button></div>
 </div>
-</div>
-
 <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-const SERVER='https://minecraft-dunyam-online-server.onrender.com';
-const socket=io(SERVER,{transports:['websocket','polling']});
-const $=id=>document.getElementById(id);
-const key=(x,y,z)=>`${x},${y},${z}`;
+const SERVER='https://minecraft-dunyam-online-server.onrender.com',socket=io(SERVER,{transports:['websocket','polling']});
+const $=id=>document.getElementById(id),key=(x,y,z)=>`${x},${y},${z}`;
 const CHUNK=16,VIEW_DISTANCE=16;
-
-const names={
-grass:'Çim',dirt:'Toprak',stone:'Taş',bedrock:'Katman kayası',
-wood:'Odun',leaves:'Yaprak',planks:'Tahta',sticks:'Çubuk',
-coal_ore:'Kömür madeni',iron_ore:'Demir madeni',gold_ore:'Altın madeni',
-diamond_ore:'Elmas madeni',coal:'Kömür',iron:'Demir',gold:'Altın',
-diamond:'Elmas',crafting_table:'Üretim masası',furnace:'Fırın',
-wooden_pickaxe:'Tahta kazma',stone_pickaxe:'Taş kazma',
-iron_pickaxe:'Demir kazma',wooden_axe:'Tahta balta',
-stone_axe:'Taş balta',wooden_sword:'Tahta kılıç',
-stone_sword:'Taş kılıç',wooden_shovel:'Tahta kürek',
-stone_shovel:'Taş kürek',apple:'Elma',bread:'Ekmek'
-};
+const names={grass:'Çim',dirt:'Toprak',stone:'Taş',bedrock:'Katman kayası',wood:'Odun',leaves:'Yaprak',planks:'Tahta',coal_ore:'Kömür madeni',iron_ore:'Demir madeni',gold_ore:'Altın madeni',diamond_ore:'Elmas madeni',coal:'Kömür',iron:'Demir',gold:'Altın',diamond:'Elmas',crafting_table:'Üretim masası',furnace:'Fırın',apple:'Elma',bread:'Ekmek'};
 const placeable=['grass','dirt','stone','wood','leaves','planks','crafting_table','furnace'];
-
-let scene,camera,renderer,materials={},blockGeometry;
-let world=new Map();
-let blockData=new Map();
-let chunks=new Map();
-let loadedChunks=new Set();
-let players=new Map();
-let mobsData=new Map();
-let mobMeshes=new Map();
-let room='',name='';
-let px=0,py=.5,pz=0,yaw=0,pitch=0,vy=0;
-let onGround=true,started=false;
-let move={x:0,z:0};
-let selected='grass',lastMove=0;
-let sneaking=false,health=20,hunger=20;
-let craftSlots=[],craftSize=2,craftTableOpen=false;
-let down=null,breakTimer=null,breakReady=false;
-let lastChunkUpdate=0,lastMobUpdate=0;
-let inventory={
-grass:20,dirt:30,stone:10,wood:0,leaves:0,planks:0,sticks:0,
-coal:0,iron:0,gold:0,diamond:0,apple:0,bread:0,
-crafting_table:0,furnace:0,wooden_pickaxe:0,stone_pickaxe:0,
-iron_pickaxe:0,wooden_axe:0,stone_axe:0,wooden_sword:0,
-stone_sword:0,wooden_shovel:0,stone_shovel:0
-};
-
-function say(t){
- $('msg').textContent=t;
- setTimeout(()=>$('msg').textContent='',2000);
-}
-
+let scene,camera,renderer,materials={},blockGeometry,world=new Map(),blockData=new Map(),chunks=new Map(),loadedChunks=new Set(),players=new Map(),mobsData=new Map(),mobMeshes=new Map();
+let room='',name='',px=0,py=.5,pz=0,yaw=0,pitch=0,vy=0,onGround=true,started=false,paused=false;
+let move={x:0,z:0},selected='grass',lastMove=0,sneaking=false,health=20,hunger=20;
+let craftSlots=[],craftTableOpen=false,lookPointer=null,lastLookX=0,lastLookY=0,lastChunkUpdate=0,lastMobUpdate=0;
+let inventory={grass:20,dirt:30,stone:10,wood:0,leaves:0,planks:0,sticks:0,coal:0,iron:0,gold:0,diamond:0,apple:0,bread:0,crafting_table:0,furnace:0};
+function say(t){$('msg').textContent=t;clearTimeout(say.timer);say.timer=setTimeout(()=>$('msg').textContent='',2000)}
 socket.on('connect',()=>$('status').textContent='Sunucu bağlantısı hazır');
 socket.on('connect_error',()=>$('status').textContent='Sunucuya bağlanılamadı');
-
 socket.on('joined',d=>{
- room=d.room;
- if(!started)startGame();
-
- for(const b of d.world||[]){
-  if(b.type==='air')removeBlock(b.x,b.y,b.z,false);
-  else addBlock(b.x,b.y,b.z,b.type,false);
- }
+ room=d.room;if(!started)startGame();
+ for(const b of d.world||[])if(b.type==='air')removeBlock(b.x,b.y,b.z,false);else addBlock(b.x,b.y,b.z,b.type,false);
  for(const p of d.players||[])addPlayer(p);
- syncMobs(d.mobs||[]);
- updateChunkVisibility(true);
- updateMobVisibility(true);
-
- $('menu').style.display='none';
- $('game').style.display='block';
- $('hud').style.display='block';
- say('Oda: '+room);
+ syncMobs(d.mobs||[]);updateChunkVisibility(true);updateMobVisibility(true);
+ $('menu').style.display='none';$('game').style.display='block';$('hud').style.display='block';say('Oda: '+room);
 });
-
-socket.on('playerJoined',p=>{
- addPlayer(p);
- say(p.name+' katıldı');
-});
-
-socket.on('playerMoved',p=>{
- const o=players.get(p.id);
- if(o){
-  o.position.set(p.x,p.y+.8,p.z);
-  o.rotation.y=p.yaw||0;
-  o.scale.y=p.sneaking?.65:1;
- }
-});
-
-socket.on('playerLeft',d=>{
- const o=players.get(d.id);
- if(o){
-  scene.remove(o);
-  players.delete(d.id);
- }
-});
-
+socket.on('playerJoined',p=>{addPlayer(p);say(p.name+' katıldı')});
+socket.on('playerMoved',p=>{const o=players.get(p.id);if(o){o.position.set(p.x,p.y+.8,p.z);o.rotation.y=p.yaw||0;o.scale.y=p.sneaking?.65:1}});
+socket.on('playerLeft',d=>{const o=players.get(d.id);if(o){scene.remove(o);players.delete(d.id)}});
 socket.on('blockChanged',b=>addBlock(b.x,b.y,b.z,b.type,false));
 socket.on('blockRemoved',b=>removeBlock(b.x,b.y,b.z,false));
-
 socket.on('mobsUpdate',list=>syncMobs(list));
-socket.on('mobChanged',mob=>{
- if(mob.health<=0){
-  mobsData.delete(mob.id);
-  removeMobMesh(mob.id);
- }else{
-  mobsData.set(mob.id,mob);
-  updateMobMesh(mob);
- }
-});
-
-function createRoom(){
- name=$('playerName').value.trim()||'Oyuncu';
- room=Math.random().toString(36).slice(2,8).toUpperCase();
- connectRoom();
-}
-
-function joinRoom(){
- name=$('playerName').value.trim()||'Oyuncu';
- room=$('roomCode').value.trim().toUpperCase();
- if(room)connectRoom();
- else say('Oda kodunu yaz');
-}
-
-function connectRoom(){
- if(socket.connected)socket.emit('joinRoom',{room,name,x:px,y:py,z:pz,yaw,pitch});
- else say('Sunucuya bağlanılıyor');
-}
-
-window.createRoom=createRoom;
-window.joinRoom=joinRoom;
-
+socket.on('mobChanged',mob=>{if(mob.health<=0){mobsData.delete(mob.id);removeMobMesh(mob.id)}else{mobsData.set(mob.id,mob);updateMobMesh(mob)}});
+function createRoom(){name=$('playerName').value.trim()||'Oyuncu';room=Math.random().toString(36).slice(2,8).toUpperCase();connectRoom()}
+function joinRoom(){name=$('playerName').value.trim()||'Oyuncu';room=$('roomCode').value.trim().toUpperCase();if(room)connectRoom();else say('Oda kodunu yaz')}
+function connectRoom(){if(socket.connected)socket.emit('joinRoom',{room,name,x:px,y:py,z:pz,yaw,pitch});else say('Sunucuya bağlanılıyor')}
+window.createRoom=createRoom;window.joinRoom=joinRoom;
 function pixelMaterial(base,seed){
- const c=document.createElement('canvas');
- c.width=c.height=16;
- const ctx=c.getContext('2d');
- let n=seed;
- for(let y=0;y<16;y++)for(let x=0;x<16;x++){
-  n=(n*9301+49297)%233280;
-  let v=(n/233280-.5)*48;
-  ctx.fillStyle=`rgb(${Math.max(0,Math.min(255,base[0]+v))},${Math.max(0,Math.min(255,base[1]+v))},${Math.max(0,Math.min(255,base[2]+v))})`;
-  ctx.fillRect(x,y,1,1);
- }
- const t=new THREE.CanvasTexture(c);
- t.magFilter=THREE.NearestFilter;
- t.minFilter=THREE.NearestFilter;
- return new THREE.MeshLambertMaterial({map:t});
+ const c=document.createElement('canvas');c.width=c.height=16;const ctx=c.getContext('2d');let n=seed;
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){n=(n*9301+49297)%233280;let v=(n/233280-.5)*48;ctx.fillStyle=`rgb(${Math.max(0,Math.min(255,base[0]+v))},${Math.max(0,Math.min(255,base[1]+v))},${Math.max(0,Math.min(255,base[2]+v))})`;ctx.fillRect(x,y,1,1)}
+ const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;return new THREE.MeshLambertMaterial({map:t});
 }
-
 function startGame(){
- started=true;
- scene=new THREE.Scene();
- scene.background=new THREE.Color(0x87ceeb);
- scene.fog=new THREE.Fog(0x87ceeb,11,VIEW_DISTANCE);
+ started=true;scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,11,VIEW_DISTANCE);
  camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,VIEW_DISTANCE+2);
- renderer=new THREE.WebGLRenderer({antialias:false});
- renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio,1));
- $('game').appendChild(renderer.domElement);
-
- scene.add(new THREE.HemisphereLight(0xffffff,0x667744,2));
- const sun=new THREE.DirectionalLight(0xffffff,1.2);
- sun.position.set(20,35,10);
- scene.add(sun);
-
+ renderer=new THREE.WebGLRenderer({antialias:false});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1));$('game').appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x667744,2));const sun=new THREE.DirectionalLight(0xffffff,1.2);sun.position.set(20,35,10);scene.add(sun);
  blockGeometry=new THREE.BoxGeometry(1,1,1);
-
- materials.grass=pixelMaterial([75,160,45],1);
- materials.dirt=pixelMaterial([125,78,43],2);
- materials.stone=pixelMaterial([120,120,120],3);
- materials.bedrock=pixelMaterial([35,35,40],4);
- materials.wood=pixelMaterial([125,78,35],5);
- materials.leaves=pixelMaterial([40,125,35],6);
- materials.planks=pixelMaterial([170,125,65],7);
- materials.crafting_table=pixelMaterial([150,95,40],8);
- materials.furnace=pixelMaterial([90,90,90],9);
- materials.coal_ore=pixelMaterial([55,55,55],10);
- materials.iron_ore=pixelMaterial([150,110,95],11);
- materials.gold_ore=pixelMaterial([220,180,35],12);
- materials.diamond_ore=pixelMaterial([20,190,190],13);
-
- generateWorld();
- camera.position.set(px,py+1.62,pz);
- updateChunkVisibility(true);
- updateHotbar();
- updateStats();
- animate();
+ const colors={grass:[75,160,45],dirt:[125,78,43],stone:[120,120,120],bedrock:[35,35,40],wood:[125,78,35],leaves:[40,125,35],planks:[170,125,65],crafting_table:[150,95,40],furnace:[90,90,90],coal_ore:[55,55,55],iron_ore:[150,110,95],gold_ore:[220,180,35],diamond_ore:[20,190,190]};
+ let i=1;for(const [k,v] of Object.entries(colors))materials[k]=pixelMaterial(v,i++);
+ generateWorld();camera.position.set(px,py+1.62,pz);updateChunkVisibility(true);updateHotbar();updateStats();animate();
 }
-
-function rand(x,y,z){
- let n=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;
- return n-Math.floor(n);
-}
-
-function chunkKey(x,z){
- return `${Math.floor(x/CHUNK)},${Math.floor(z/CHUNK)}`;
-}
-
+function rand(x,y,z){let n=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return n-Math.floor(n)}
+function chunkKey(x,z){return `${Math.floor(x/CHUNK)},${Math.floor(z/CHUNK)}`}
 function generateWorld(){
- for(let x=-16;x<16;x++)for(let z=-16;z<16;z++){
+ for(let x=-32;x<32;x++)for(let z=-32;z<32;z++){
   addBlock(x,0,z,'grass',false);
-  for(let y=-1;y>=-7;y--){
-   let type=y>=-2?'dirt':'stone';
-   if(y<=-3&&rand(x,y,z)>.94)type='coal_ore';
-   if(y<=-4&&rand(x+8,y,z)>.975)type='iron_ore';
-   if(y<=-5&&rand(x-4,y,z)>.989)type='gold_ore';
-   if(y<=-6&&rand(x+2,y,z)>.996)type='diamond_ore';
-   addBlock(x,y,z,type,false);
-  }
+  for(let y=-1;y>=-7;y--){let type=y>=-2?'dirt':'stone';if(y<=-3&&rand(x,y,z)>.94)type='coal_ore';if(y<=-4&&rand(x+8,y,z)>.975)type='iron_ore';if(y<=-5&&rand(x-4,y,z)>.989)type='gold_ore';if(y<=-6&&rand(x+2,y,z)>.996)type='diamond_ore';addBlock(x,y,z,type,false)}
   addBlock(x,-8,z,'bedrock',false);
  }
- for(let x=-14;x<=14;x+=6)for(let z=-14;z<=14;z+=7){
-  if(Math.abs(x)>4||Math.abs(z)>4)makeTree(x,z);
- }
+ for(let x=-28;x<=28;x+=7)for(let z=-28;z<=28;z+=7)if(Math.abs(x)>5||Math.abs(z)>5)makeTree(x,z);
 }
-
-function makeTree(x,z){
- for(let y=1;y<=4;y++)addBlock(x,y,z,'wood',false);
- for(let y=3;y<=5;y++)for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
-  if(Math.abs(dx)+Math.abs(dz)<4&&!(dx===0&&dz===0&&y<5))
-   addBlock(x+dx,y,z+dz,'leaves',false);
- }
-}
-
-function createBlockMesh(b){
- const m=new THREE.Mesh(blockGeometry,materials[b.type]);
- m.position.set(b.x,b.y,b.z);
- m.userData={x:b.x,y:b.y,z:b.z,type:b.type};
- return m;
-}
-
+function makeTree(x,z){for(let y=1;y<=4;y++)addBlock(x,y,z,'wood',false);for(let y=3;y<=5;y++)for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)if(Math.abs(dx)+Math.abs(dz)<4&&!(dx===0&&dz===0&&y<5))addBlock(x+dx,y,z+dz,'leaves',false)}
+function createBlockMesh(b){const m=new THREE.Mesh(blockGeometry,materials[b.type]);m.position.set(b.x,b.y,b.z);m.userData={x:b.x,y:b.y,z:b.z,type:b.type};return m}
 function addBlock(x,y,z,type,send=true){
- if(!materials[type])return;
- const k=key(x,y,z);
- const old=blockData.get(k);
- if(old){
-  const oldChunk=chunkKey(x,z);
-  if(chunks.has(oldChunk))chunks.get(oldChunk).delete(k);
- }
- const b={x,y,z,type};
- blockData.set(k,b);
- const ck=chunkKey(x,z);
- if(!chunks.has(ck))chunks.set(ck,new Set());
- chunks.get(ck).add(k);
-
- if(loadedChunks.has(ck)){
-  const oldMesh=world.get(k);
-  if(oldMesh)scene.remove(oldMesh);
-  const mesh=createBlockMesh(b);
-  scene.add(mesh);
-  world.set(k,mesh);
- }
+ if(!materials[type])return;const k=key(x,y,z),ck=chunkKey(x,z),old=blockData.get(k);
+ if(old){const oldSet=chunks.get(ck);if(oldSet)oldSet.delete(k)}
+ const b={x,y,z,type};blockData.set(k,b);if(!chunks.has(ck))chunks.set(ck,new Set());chunks.get(ck).add(k);
+ if(loadedChunks.has(ck)){const oldMesh=world.get(k);if(oldMesh)scene.remove(oldMesh);const mesh=createBlockMesh(b);scene.add(mesh);world.set(k,mesh)}
  if(send)socket.emit('blockChange',{x,y,z,type});
 }
-
 function removeBlock(x,y,z,send=true){
- const k=key(x,y,z);
- const b=blockData.get(k);
- if(!b)return;
-
- const ck=chunkKey(x,z);
- blockData.delete(k);
- if(chunks.has(ck))chunks.get(ck).delete(k);
-
- const mesh=world.get(k);
- if(mesh){
-  scene.remove(mesh);
-  world.delete(k);
- }
- if(send)socket.emit('blockRemove',{x,y,z});
+ const k=key(x,y,z),b=blockData.get(k);if(!b)return;const ck=chunkKey(x,z);blockData.delete(k);if(chunks.has(ck))chunks.get(ck).delete(k);
+ const mesh=world.get(k);if(mesh){scene.remove(mesh);world.delete(k)}if(send)socket.emit('blockRemove',{x,y,z});
 }
-
-function loadChunk(ck){
- if(loadedChunks.has(ck))return;
- const set=chunks.get(ck);
- if(!set)return;
- loadedChunks.add(ck);
- for(const k of set){
-  const b=blockData.get(k);
-  if(!b||world.has(k))continue;
-  const mesh=createBlockMesh(b);
-  scene.add(mesh);
-  world.set(k,mesh);
- }
-}
-
-function unloadChunk(ck){
- if(!loadedChunks.has(ck))return;
- const set=chunks.get(ck);
- if(set){
-  for(const k of set){
-   const mesh=world.get(k);
-   if(mesh){
-    scene.remove(mesh);
-    world.delete(k);
-   }
-  }
- }
- loadedChunks.delete(ck);
-}
-
-const frustum=new THREE.Frustum();
-const viewMatrix=new THREE.Matrix4();
-
-function updateFrustum(){
- camera.updateMatrixWorld();
- viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
- frustum.setFromProjectionMatrix(viewMatrix);
-}
-
-function updateChunkVisibility(force=false){
- if(!camera||!scene)return;
- updateFrustum();
-
- const wanted=new Set();
+function loadChunk(ck){if(loadedChunks.has(ck))return;const set=chunks.get(ck);if(!set)return;loadedChunks.add(ck);for(const k of set){const b=blockData.get(k);if(!b||world.has(k))continue;const mesh=createBlockMesh(b);scene.add(mesh);world.set(k,mesh)}}
+function unloadChunk(ck){if(!loadedChunks.has(ck))return;const set=chunks.get(ck);if(set)for(const k of set){const mesh=world.get(k);if(mesh){scene.remove(mesh);world.delete(k)}}loadedChunks.delete(ck)}
+const frustum=new THREE.Frustum(),viewMatrix=new THREE.Matrix4();
+function updateFrustum(){camera.updateMatrixWorld();viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(viewMatrix)}
+function updateChunkVisibility(){
+ if(!camera||!scene)return;updateFrustum();const wanted=new Set();
  for(const ck of chunks.keys()){
-  const parts=ck.split(',').map(Number);
-  const cx=parts[0],cz=parts[1];
-  const minX=cx*CHUNK-.5,maxX=minX+CHUNK;
-  const minZ=cz*CHUNK-.5,maxZ=minZ+CHUNK;
-  const box=new THREE.Box3(
-   new THREE.Vector3(minX,-9,minZ),
-   new THREE.Vector3(maxX,7,maxZ)
-  );
+  const [cx,cz]=ck.split(',').map(Number),minX=cx*CHUNK-.5,minZ=cz*CHUNK-.5;
+  const box=new THREE.Box3(new THREE.Vector3(minX,-9,minZ),new THREE.Vector3(minX+CHUNK,7,minZ+CHUNK));
   const nearest=box.clampPoint(camera.position,new THREE.Vector3());
-  const distance=nearest.distanceTo(camera.position);
-  if(distance<=VIEW_DISTANCE&&frustum.intersectsBox(box))wanted.add(ck);
+  if(nearest.distanceTo(camera.position)<=VIEW_DISTANCE&&frustum.intersectsBox(box))wanted.add(ck);
  }
-
- for(const ck of wanted)loadChunk(ck);
- for(const ck of [...loadedChunks]){
-  if(!wanted.has(ck))unloadChunk(ck);
- }
+ for(const ck of wanted)loadChunk(ck);for(const ck of [...loadedChunks])if(!wanted.has(ck))unloadChunk(ck);
 }
-
-function blockAt(x,y,z){
- return blockData.has(key(Math.round(x),Math.round(y),Math.round(z)));
-}
-
-function collides(x,feet,z){
- for(const dx of [-.25,.25])for(const dz of [-.25,.25])for(const h of [.12,.85,1.55]){
-  if(blockAt(x+dx,feet+h,z+dz))return true;
- }
- return false;
-}
-
+function blockAt(x,y,z){return blockData.has(key(Math.round(x),Math.round(y),Math.round(z)))}
+function collides(x,feet,z){for(const dx of [-.25,.25])for(const dz of [-.25,.25])for(const h of [.12,.85,1.55])if(blockAt(x+dx,feet+h,z+dz))return true;return false}
 function groundTop(x,z,feet){
- let best=-100;
- for(let dx of [-.2,0,.2])for(let dz of [-.2,0,.2])for(let y=Math.floor(feet)-2;y<=Math.floor(feet)+1;y++){
-  const b=blockData.get(key(Math.round(x+dx),y,Math.round(z+dz)));
-  if(b&&b.type!=='leaves'){
-   const top=y+.5;
-   if(top<=feet+.08&&top>best)best=top;
-  }
- }
+ let best=-100;for(const dx of [-.2,0,.2])for(const dz of [-.2,0,.2])for(let y=Math.floor(feet)-2;y<=Math.floor(feet)+1;y++){const b=blockData.get(key(Math.round(x+dx),y,Math.round(z+dz)));if(b&&b.type!=='leaves'){const top=y+.5;if(top<=feet+.08&&top>best)best=top}}
  return best;
 }
-
 const ray=new THREE.Raycaster();
-
-function target(){
- ray.setFromCamera(new THREE.Vector2(0,0),camera);
- const hits=ray.intersectObjects([...world.values()]);
- return hits[0]&&hits[0].distance<6?hits[0]:null;
-}
-
-/* CANLILAR */
-
-const mobMaterials={
- zombie:new THREE.MeshLambertMaterial({color:0x398b45}),
- zombieClothes:new THREE.MeshLambertMaterial({color:0x315caa}),
- cow:new THREE.MeshLambertMaterial({color:0xe9e5d8}),
- cowSpots:new THREE.MeshLambertMaterial({color:0x68432b}),
- sheep:new THREE.MeshLambertMaterial({color:0xe8e8e8}),
- face:new THREE.MeshLambertMaterial({color:0xb98c75}),
- legs:new THREE.MeshLambertMaterial({color:0x51402e})
-};
-
+function target(){ray.setFromCamera(new THREE.Vector2(0,0),camera);const hits=ray.intersectObjects([...world.values()]);return hits[0]&&hits[0].distance<6?hits[0]:null}
+const mobMaterials={zombie:new THREE.MeshLambertMaterial({color:0x398b45}),clothes:new THREE.MeshLambertMaterial({color:0x315caa}),cow:new THREE.MeshLambertMaterial({color:0xe9e5d8}),spots:new THREE.MeshLambertMaterial({color:0x68432b}),sheep:new THREE.MeshLambertMaterial({color:0xe8e8e8}),face:new THREE.MeshLambertMaterial({color:0xb98c75}),legs:new THREE.MeshLambertMaterial({color:0x51402e})};
 const mobBox=new THREE.BoxGeometry(1,1,1);
-
-function mobPart(group,mat,x,y,z,sx,sy,sz,id){
- const m=new THREE.Mesh(mobBox,mat);
- m.position.set(x,y,z);
- m.scale.set(sx,sy,sz);
- m.userData.mobId=id;
- group.add(m);
-}
-
+function mobPart(g,mat,x,y,z,sx,sy,sz,id){const m=new THREE.Mesh(mobBox,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.userData.mobId=id;g.add(m)}
 function createMob(mob){
- const g=new THREE.Group();
- g.userData.mobId=mob.id;
-
+ const g=new THREE.Group();g.userData.mobId=mob.id;
  if(mob.type==='zombie'){
-  mobPart(g,mobMaterials.zombie,0,1.15,0,.55,.65,.3,mob.id);
-  mobPart(g,mobMaterials.zombie,0,1.72,0,.48,.48,.45,mob.id);
-  mobPart(g,mobMaterials.zombieClothes,0,.55,0,.55,.55,.3,mob.id);
-  mobPart(g,mobMaterials.zombieClothes,-.38,1.12,0,.2,.65,.22,mob.id);
-  mobPart(g,mobMaterials.zombieClothes,.38,1.12,0,.2,.65,.22,mob.id);
+  mobPart(g,mobMaterials.zombie,0,1.15,0,.55,.65,.3,mob.id);mobPart(g,mobMaterials.zombie,0,1.72,0,.48,.48,.45,mob.id);mobPart(g,mobMaterials.clothes,0,.55,0,.55,.55,.3,mob.id);mobPart(g,mobMaterials.clothes,-.38,1.12,0,.2,.65,.22,mob.id);mobPart(g,mobMaterials.clothes,.38,1.12,0,.2,.65,.22,mob.id);
  }else{
-  const mat=mob.type==='cow'?mobMaterials.cow:mobMaterials.sheep;
-  mobPart(g,mat,0,.85,0,.9,.75,.55,mob.id);
-  mobPart(g,mob.type==='cow'?mobMaterials.face:mat,0,1.05,.48,.38,.38,.38,mob.id);
-  if(mob.type==='cow'){
-   mobPart(g,mobMaterials.cowSpots,-.25,1.1,.05,.12,.22,.1,mob.id);
-   mobPart(g,mobMaterials.cowSpots,.25,.85,-.05,.12,.2,.1,mob.id);
-  }
-  for(const x of [-.3,.3])for(const z of [-.18,.18])
-   mobPart(g,mobMaterials.legs,x,.28,z,.14,.55,.14,mob.id);
+  const mat=mob.type==='cow'?mobMaterials.cow:mobMaterials.sheep;mobPart(g,mat,0,.85,0,.9,.75,.55,mob.id);mobPart(g,mob.type==='cow'?mobMaterials.face:mat,0,1.05,.48,.38,.38,.38,mob.id);
+  if(mob.type==='cow'){mobPart(g,mobMaterials.spots,-.25,1.1,.05,.12,.22,.1,mob.id);mobPart(g,mobMaterials.spots,.25,.85,-.05,.12,.2,.1,mob.id)}
+  for(const x of [-.3,.3])for(const z of [-.18,.18])mobPart(g,mobMaterials.legs,x,.28,z,.14,.55,.14,mob.id);
  }
- g.position.set(mob.x,mob.y,mob.z);
- g.rotation.y=mob.yaw||0;
- scene.add(g);
- mobMeshes.set(mob.id,g);
- return g;
+ g.position.set(mob.x,mob.y,mob.z);g.rotation.y=mob.yaw||0;scene.add(g);mobMeshes.set(mob.id,g);
 }
-
-function removeMobMesh(id){
- const g=mobMeshes.get(id);
- if(g){
-  scene.remove(g);
-  mobMeshes.delete(id);
- }
-}
-
-function updateMobMesh(mob){
- const g=mobMeshes.get(mob.id);
- if(g){
-  g.position.set(mob.x,mob.y,mob.z);
-  g.rotation.y=mob.yaw||0;
- }
-}
-
+function removeMobMesh(id){const g=mobMeshes.get(id);if(g){scene.remove(g);mobMeshes.delete(id)}}
+function updateMobMesh(mob){const g=mobMeshes.get(mob.id);if(g){g.position.set(mob.x,mob.y,mob.z);g.rotation.y=mob.yaw||0}}
 function syncMobs(list){
- const keep=new Set();
- for(const mob of list){
-  keep.add(mob.id);
-  mobsData.set(mob.id,mob);
-  if(mobMeshes.has(mob.id))updateMobMesh(mob);
- }
- for(const id of [...mobsData.keys()]){
-  if(!keep.has(id)){
-   mobsData.delete(id);
-   removeMobMesh(id);
-  }
- }
- updateMobVisibility(true);
+ const keep=new Set();for(const mob of list){keep.add(mob.id);mobsData.set(mob.id,mob);updateMobMesh(mob)}
+ for(const id of [...mobsData.keys()])if(!keep.has(id)){mobsData.delete(id);removeMobMesh(id)}
+ updateMobVisibility();
 }
-
-function updateMobVisibility(force=false){
- if(!camera||!room)return;
- updateFrustum();
- const visible=[];
-
+function updateMobVisibility(){
+ if(!camera||!room)return;updateFrustum();const visible=[];
  for(const mob of mobsData.values()){
-  const center=new THREE.Vector3(mob.x,mob.y+.8,mob.z);
-  const distance=center.distanceTo(camera.position);
-  const sphere=new THREE.Sphere(center,1.3);
-  const canSee=distance<=VIEW_DISTANCE&&frustum.intersectsSphere(sphere);
-
-  if(canSee){
-   visible.push(mob.id);
-   if(!mobMeshes.has(mob.id))createMob(mob);
-   else updateMobMesh(mob);
-  }else{
-   removeMobMesh(mob.id);
-  }
+  const center=new THREE.Vector3(mob.x,mob.y+.8,mob.z),distance=center.distanceTo(camera.position),canSee=distance<=VIEW_DISTANCE&&frustum.intersectsSphere(new THREE.Sphere(center,1.3));
+  if(canSee){visible.push(mob.id);if(!mobMeshes.has(mob.id))createMob(mob);else updateMobMesh(mob)}else removeMobMesh(mob.id);
  }
  socket.emit('mobVisibility',visible);
 }
-
-function mobTarget(){
- ray.setFromCamera(new THREE.Vector2(0,0),camera);
- const groups=[...mobMeshes.values()];
- if(!groups.length)return null;
- const hits=ray.intersectObjects(groups,true);
- return hits[0]&&hits[0].distance<5?hits[0]:null;
-}
-
-function hitMob(){
- const h=mobTarget();
- if(!h)return false;
- const id=h.object.userData.mobId;
- if(id)socket.emit('mobHit',{id});
- return !!id;
-}
-
-/* BLOK KIRMA VE KOYMA */
-
+function mobTarget(){ray.setFromCamera(new THREE.Vector2(0,0),camera);const groups=[...mobMeshes.values()];if(!groups.length)return null;const hits=ray.intersectObjects(groups,true);return hits[0]&&hits[0].distance<5?hits[0]:null}
+function hitMob(){const h=mobTarget();if(!h)return false;const id=h.object.userData.mobId;if(id)socket.emit('mobHit',{id});return !!id}
 function breakBlock(){
- const mh=mobTarget();
- const bh=target();
-
- if(mh&&(!bh||mh.distance<bh.distance)){
-  hitMob();
-  return;
- }
- if(!bh)return;
-
- const b=bh.object.userData;
- if(b.type==='bedrock')return say('Katman kayası kırılamaz');
-
- let item=b.type.endsWith('_ore')?b.type.replace('_ore',''):b.type;
- if(item==='leaves'&&Math.random()<.12)inventory.apple++;
- inventory[item]=(inventory[item]||0)+1;
- removeBlock(b.x,b.y,b.z);
- updateItems();
- say((names[b.type]||b.type)+' kırıldı');
+ const mh=mobTarget(),bh=target();if(mh&&(!bh||mh.distance<bh.distance)){hitMob();return}if(!bh)return;
+ const b=bh.object.userData;if(b.type==='bedrock')return say('Katman kayası kırılamaz');
+ let item=b.type.endsWith('_ore')?b.type.replace('_ore',''):b.type;if(item==='leaves'&&Math.random()<.12)inventory.apple++;inventory[item]=(inventory[item]||0)+1;removeBlock(b.x,b.y,b.z);updateItems();say((names[b.type]||b.type)+' kırıldı');
 }
-
 function placeBlock(){
- if(!placeable.includes(selected)||(inventory[selected]||0)<=0)return;
- const h=target();
- if(!h)return;
-
- const n=h.face.normal,b=h.object.userData;
- const x=b.x+n.x,y=b.y+n.y,z=b.z+n.z;
-
- if(Math.abs(x-px)<.8&&Math.abs(z-pz)<.8&&y>=py-1&&y<=py+2)return;
- addBlock(x,y,z,selected);
- inventory[selected]--;
- updateItems();
+ if(!placeable.includes(selected)||(inventory[selected]||0)<=0)return;const h=target();if(!h)return;const n=h.face.normal,b=h.object.userData,x=b.x+n.x,y=b.y+n.y,z=b.z+n.z;
+ if(Math.abs(x-px)<.8&&Math.abs(z-pz)<.8&&y>=py-1&&y<=py+2)return;addBlock(x,y,z,selected);inventory[selected]--;updateItems();
 }
-
 function interact(){
- const mh=mobTarget();
- const bh=target();
- if(mh&&(!bh||mh.distance<bh.distance)){
-  hitMob();
-  return;
- }
- if(!bh)return;
-
- if(bh.object.userData.type==='crafting_table'){
-  craftTableOpen=true;
-  craftSize=3;
-  craftSlots=Array(9).fill(null);
-  openInventory();
-  say('3×3 üretim masası açıldı');
-  return;
- }
+ const mh=mobTarget(),bh=target();if(mh&&(!bh||mh.distance<bh.distance)){hitMob();return}if(!bh)return;
+ if(bh.object.userData.type==='crafting_table'){craftTableOpen=true;craftSlots=Array(9).fill(null);openInventory();say('3×3 üretim masası açıldı');return}
  if(placeable.includes(selected))placeBlock();
 }
-
 function addPlayer(p){
  if(!p||p.id===socket.id||players.has(p.id))return;
- const m=new THREE.Mesh(
-  new THREE.BoxGeometry(.65,1.6,.65),
-  new THREE.MeshLambertMaterial({color:0x3366dd})
- );
- m.position.set(p.x,p.y+.8,p.z);
- scene.add(m);
- players.set(p.id,m);
+ const m=new THREE.Mesh(new THREE.BoxGeometry(.65,1.6,.65),new THREE.MeshLambertMaterial({color:0x3366dd}));
+ m.position.set(p.x,p.y+.8,p.z);scene.add(m);players.set(p.id,m);
 }
-
-function jump(){
- if(onGround){
-  vy=.22;
-  onGround=false;
- }
-}
-
-function toggleSneak(){
- sneaking=!sneaking;
- say(sneaking?'Eğildin':'Ayağa kalktın');
-}
-
-/* OYUN DÖNGÜSÜ */
-
+function jump(){if(onGround){vy=.22;onGround=false}}
+function toggleSneak(){sneaking=!sneaking;say(sneaking?'Eğildin':'Ayağa kalktın')}
 function animate(){
- requestAnimationFrame(animate);
- if(!started)return;
-
- const speed=sneaking?.055:.115;
- const dx=(-Math.sin(yaw)*move.z+Math.cos(yaw)*move.x)*speed;
- const dz=(-Math.cos(yaw)*move.z-Math.sin(yaw)*move.x)*speed;
-
- if(!collides(px+dx,py,pz))px+=dx;
- if(!collides(px,py,pz+dz))pz+=dz;
-
- const old=py;
- vy-=.012;
- py+=vy;
- const floor=groundTop(px,pz,old);
-
- if(vy<=0&&floor>-50&&py<=floor){
-  py=floor;
-  vy=0;
-  onGround=true;
- }else onGround=false;
-
- if(py< -7.5){
-  py=-7.5;
-  vy=0;
-  onGround=true;
- }
-
- if(collides(px,py,pz)){
-  py=old;
-  vy=0;
-  onGround=true;
- }
-
- camera.position.set(px,py+(sneaking?1.05:1.62),pz);
- camera.rotation.order='YXZ';
- camera.rotation.y=yaw;
- camera.rotation.x=pitch;
-
- const now=Date.now();
- if(now-lastChunkUpdate>350){
-  updateChunkVisibility();
-  lastChunkUpdate=now;
- }
- if(now-lastMobUpdate>650){
-  updateMobVisibility();
-  lastMobUpdate=now;
- }
-
- renderer.render(scene,camera);
-
- if(now-lastMove>100){
-  socket.emit('playerMove',{x:px,y:py,z:pz,yaw,pitch,sneaking});
-  lastMove=now;
- }
+ requestAnimationFrame(animate);if(!started||paused)return;
+ const speed=sneaking?.055:.115,dx=(-Math.sin(yaw)*move.z+Math.cos(yaw)*move.x)*speed,dz=(-Math.cos(yaw)*move.z-Math.sin(yaw)*move.x)*speed;
+ if(!collides(px+dx,py,pz))px+=dx;if(!collides(px,py,pz+dz))pz+=dz;
+ const old=py;vy-=.012;py+=vy;const floor=groundTop(px,pz,old);
+ if(vy<=0&&floor>-50&&py<=floor){py=floor;vy=0;onGround=true}else onGround=false;
+ if(py< -7.5){py=-7.5;vy=0;onGround=true}if(collides(px,py,pz)){py=old;vy=0;onGround=true}
+ camera.position.set(px,py+(sneaking?1.05:1.62),pz);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ const now=Date.now();if(now-lastChunkUpdate>350){updateChunkVisibility();lastChunkUpdate=now}if(now-lastMobUpdate>650){updateMobVisibility();lastMobUpdate=now}
+ renderer.render(scene,camera);if(now-lastMove>100){socket.emit('playerMove',{x:px,y:py,z:pz,yaw,pitch,sneaking});lastMove=now}
 }
-
-/* TELEFON KONTROLLERİ */
-
-const joy=$('controls'),stick=$('stick');
-let joyId=null;
-
-joy.addEventListener('pointerdown',e=>{
- joyId=e.pointerId;
- joy.setPointerCapture(joyId);
- joyMove(e);
-});
-
-joy.addEventListener('pointermove',e=>{
- if(e.pointerId===joyId)joyMove(e);
-});
-
+const joy=$('controls'),stick=$('stick');let joyId=null;
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
 function joyMove(e){
- const r=joy.getB
+ const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=38,scale=len>max?max/len:1;
+ stick.style.left=(r.width/2-26+dx*scale)+'px';stick.style.top=(r.height/2-26+dy*scale)+'px';
+ move.x=dx/max;move.z=dy/max;const l=Math.hypot(move.x,move.z);if(l>1){move.x/=l;move.z/=l}
+}
+function joyStop(e){if(e.pointerId!==joyId)return;joyId=null;move={x:0,z:0};stick.style.left='34px';stick.style.top='34px'}
+joy.addEventListener('pointerup',joyStop);joy.addEventListener('pointercancel',joyStop);
+rendererPointerSetup();
+function rendererPointerSetup(){
+ const el=$('game');el.addEventListener('pointerdown',e=>{
+  if(e.target!==renderer.domElement||$('inventory').style.display==='block'||$('pause').style.display==='flex')return;
+  if(e.clientX<155&&e.clientY>innerHeight-160)return;
+  lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;el.setPointerCapture(e.pointerId);
+ });
+ el.addEventListener('pointermove',e=>{
+  if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;yaw-=dx*.006;pitch=Math.max(-1.45,Math.min(1.45,pitch-dy*.006));
+ });
+ const stop=e=>{if(e.pointerId===lookPointer)lookPointer=null};el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);
+ el.addEventListener('click',e=>{if(e.target===renderer.domElement&&Math.abs(e.clientX-innerWidth/2)<innerWidth*.45)interact()});
+}
+function updateHotbar(){
+ const bar=$('hotbar');bar.innerHTML='';const slots=['grass','dirt','stone','wood','planks','leaves','crafting_table','furnace'];
+ slots.forEach((item,i)=>{const b=document.createElement('button');b.textContent=['🟩','🟫','🪨','🪵','🪚','🌿','🛠️','🔥'][i];b.className=item===selected?'active':'';b.onclick=()=>{selected=item;updateHotbar()};bar.appendChild(b)});
+}
+function updateStats(){$('stats').innerHTML='❤️ '+health+'/20<br>🍗 '
