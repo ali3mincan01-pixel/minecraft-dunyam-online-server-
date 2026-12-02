@@ -1,243 +1,1244 @@
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Minecraft Dünyam Online</title>
+
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#87ceeb;color:white;font-family:Arial;touch-action:none}
-button,input{border:2px solid #aaa;border-radius:8px;padding:9px;background:#333;color:white;font-size:14px}
-#menu{position:absolute;inset:0;background:#18202eee;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:5}
-#game{display:none;position:absolute;inset:0}
-#game canvas{display:block;width:100%;height:100%;touch-action:none}
-#hud{display:none;position:absolute;inset:0;pointer-events:none}
-#hud button,#controls,#hotbar,#inventory,#pause{pointer-events:auto}
-#top{position:absolute;top:7px;left:7px;right:7px;display:flex;justify-content:space-between}
-#stats{position:absolute;top:52px;left:8px;text-shadow:1px 1px 3px black;font-size:17px}
-#controls{position:absolute;bottom:18px;left:18px;width:125px;height:125px;border-radius:50%;background:#0006;border:2px solid white;touch-action:none}
-#stick{position:absolute;width:52px;height:52px;left:34px;top:34px;border-radius:50%;background:#fffa}
-#actions{position:absolute;right:12px;bottom:65px;display:grid;grid-template-columns:repeat(2,65px);gap:7px}
-#hotbar{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);display:flex;gap:3px}
-#hotbar button{width:39px;height:42px;padding:1px;background:#333c}
-#hotbar button.active{border:3px solid yellow}
-#msg{position:absolute;top:90px;left:50%;transform:translateX(-50%);background:#222c;padding:7px;border-radius:7px}
-#crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:23px;text-shadow:1px 1px 3px black}
-#inventory,#pause{display:none;position:absolute;inset:6%;background:#202e;border:2px solid white;border-radius:12px;padding:12px;overflow:auto}
-#items{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
-#craftgrid{display:grid;gap:4px;margin:8px 0;grid-template-columns:repeat(3,43px)}
-#craftgrid button{width:43px;height:43px;padding:2px}
-#pause{inset:0;background:#000c;align-items:center;justify-content:center;flex-direction:column}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  background: #151515;
+  color: white;
+  touch-action: none;
+}
+
+button, input {
+  font-family: Arial, sans-serif;
+}
+
+button {
+  border: 2px solid #333;
+  border-radius: 7px;
+  padding: 12px 18px;
+  background: #555;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+button:active {
+  background: #777;
+  transform: scale(.97);
+}
+
+input {
+  width: 100%;
+  padding: 13px;
+  margin: 7px 0;
+  border: 2px solid #777;
+  border-radius: 6px;
+  background: #222;
+  color: white;
+  font-size: 16px;
+}
+
+#menu {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: linear-gradient(#0009, #000b), #315d27;
+}
+
+#menu h1 {
+  text-align: center;
+  font-size: 30px;
+  color: #8cff69;
+  text-shadow: 3px 3px #222;
+  margin-bottom: 25px;
+}
+
+.menuBox {
+  width: min(100%, 360px);
+  padding: 18px;
+  border: 3px solid #777;
+  border-radius: 12px;
+  background: #222e;
+  text-align: center;
+}
+
+.menuBox button {
+  width: 100%;
+  margin-top: 10px;
+  background: #477b32;
+}
+
+#status {
+  min-height: 25px;
+  margin-top: 15px;
+  color: #ffe58a;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+#game {
+  position: absolute;
+  inset: 0;
+  display: none;
+  background: #79b9e8;
+}
+
+#gameCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+#crosshair::before,
+#crosshair::after {
+  content: "";
+  position: absolute;
+  background: white;
+  box-shadow: 0 0 3px black;
+}
+
+#crosshair::before {
+  width: 18px;
+  height: 2px;
+  top: 8px;
+}
+
+#crosshair::after {
+  width: 2px;
+  height: 18px;
+  left: 8px;
+}
+
+#coords {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 6px;
+  border-radius: 5px;
+  background: #0008;
+  font-size: 12px;
+}
+
+#pauseButton {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 45px;
+  height: 45px;
+  padding: 0;
+  background: #222b;
+  font-size: 22px;
+}
+
+#hotbar {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  background: #2229;
+  border: 2px solid #aaa;
+  border-radius: 6px;
+}
+
+.hotbarSlot {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #777;
+  background: #444b;
+  font-size: 22px;
+}
+
+.hotbarSlot.selected {
+  border: 3px solid white;
+  background: #777b;
+}
+
+#joystick {
+  position: absolute;
+  left: 22px;
+  bottom: 75px;
+  width: 120px;
+  height: 120px;
+  border: 3px solid #ffffff88;
+  border-radius: 50%;
+  background: #0004;
+}
+
+#joystickKnob {
+  position: absolute;
+  left: 35px;
+  top: 35px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ffffff99;
+  border: 2px solid white;
+}
+
+#jumpButton {
+  position: absolute;
+  right: 22px;
+  bottom: 90px;
+  width: 75px;
+  height: 75px;
+  border-radius: 50%;
+  background: #555b;
+}
+
+#breakButton {
+  position: absolute;
+  right: 22px;
+  bottom: 180px;
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  background: #777b;
+}
+
+#placeButton {
+  position: absolute;
+  right: 100px;
+  bottom: 90px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #477b32bb;
+}
+
+@media (max-width: 420px) {
+  #menu h1 {
+    font-size: 25px;
+  }
+
+  .hotbarSlot {
+    width: 35px;
+    height: 38px;
+    font-size: 19px;
+  }
+
+  #joystick {
+    width: 105px;
+    height: 105px;
+  }
+
+  #joystickKnob {
+    left: 30px;
+    top: 30px;
+  }
+}
 </style>
 </head>
+
 <body>
+
 <div id="menu">
-<h2>🌍 Minecraft Dünyam Online</h2>
-<input id="playerName" placeholder="Oyuncu adı" maxlength="16">
-<button onclick="createRoom()">Oda Oluştur</button>
-<input id="roomCode" placeholder="Oda kodu">
-<button onclick="joinRoom()">Odaya Katıl</button>
-<div id="status">Sunucuya bağlanılıyor...</div>
+  <h1>⛏️ MINECRAFT DÜNYAM ONLINE</h1>
+
+  <div class="menuBox" id="mainMenu">
+    <h2>Hoş Geldin!</h2>
+    <p>Kendi dünyanı oluştur veya arkadaşına katıl.</p>
+
+    <input id="playerName"
+      type="text"
+      maxlength="16"
+      placeholder="Oyuncu ismini yaz">
+
+    <button id="createRoom">🌍 Oda Oluştur</button>
+
+    <input id="roomCode"
+      type="text"
+      maxlength="8"
+      placeholder="Oda kodunu yaz">
+
+    <button id="joinRoom">👥 Odaya Katıl</button>
+
+    <button id="settingsButton">⚙️ Ayarlar</button>
+
+    <div id="status">Sunucuya bağlanılıyor...</div>
+  </div>
+
+  <div class="menuBox" id="settingsMenu" style="display:none">
+    <h2>Ayarlar</h2>
+
+    <label for="sensitivity">Hassasiyet</label>
+    <input id="sensitivity"
+      type="number"
+      min="1"
+      max="100"
+      value="50">
+
+    <label for="gameSpeed">Oyun Hızı</label>
+    <input id="gameSpeed"
+      type="number"
+      min="1"
+      max="100"
+      value="50">
+
+    <label for="graphics">Grafikler</label>
+    <select id="graphics">
+      <option value="low">Düşük</option>
+      <option value="medium" selected>Orta</option>
+      <option value="high">Yüksek</option>
+    </select>
+
+    <button id="backToMenu">Geri Dön</button>
+  </div>
 </div>
-<div id="game"></div>
-<div id="hud">
-<div id="top"><button onclick="openInventory()">🎒 Envanter</button><button onclick="pauseGame()">Ⅱ</button></div>
-<div id="stats">❤️ 20/20<br>🍗 20/20</div>
-<div id="crosshair">＋</div>
-<div id="controls"><div id="stick"></div></div>
-<div id="actions"><button onclick="jump()">ZIPLA</button><button onclick="toggleSneak()">EĞİL</button><button onclick="breakBlock()">KIR</button><button onclick="interact()">KOY</button></div>
-<div id="hotbar"></div><div id="msg"></div>
-<div id="inventory">
-<h3>🎒 Envanter</h3><div id="items"></div>
-<h3 id="craftTitle">🛠️ 2×2 Üretim</h3><div id="craftgrid"></div>
-<button onclick="craftFromGrid()">Üret</button>
-<p id="craftInfo">Eşyaya dokunarak üretim alanına ekle.</p>
-<button onclick="closeInventory()">Kapat</button>
+
+<div id="game">
+
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="crosshair"></div>
+
+  <div id="coords">
+    X: 0 | Y: 0 | Z: 0
+  </div>
+
+  <div id="playerInfo">
+    <span id="playerDisplayName">Oyuncu</span>
+    <span id="roomDisplay">Oda: -</span>
+  </div>
+
+  <button id="pauseButton">Ⅱ</button>
+
+  <div id="hotbar">
+    <div class="hotbarSlot selected" data-slot="0">🟫</div>
+    <div class="hotbarSlot" data-slot="1">🪨</div>
+    <div class="hotbarSlot" data-slot="2">🪵</div>
+    <div class="hotbarSlot" data-slot="3">🌿</div>
+    <div class="hotbarSlot" data-slot="4">🧱</div>
+    <div class="hotbarSlot" data-slot="5">💎</div>
+    <div class="hotbarSlot" data-slot="6">🪓</div>
+    <div class="hotbarSlot" data-slot="7">⚔️</div>
+    <div class="hotbarSlot" data-slot="8">🪣</div>
+  </div>
+
+  <div id="joystick">
+    <div id="joystickKnob"></div>
+  </div>
+
+  <button id="jumpButton">↑</button>
+  <button id="breakButton">⛏️</button>
+  <button id="placeButton">▣</button>
+
+  <button id="inventoryButton">🎒</button>
+
+  <div id="inventoryPanel" style="display:none">
+    <h2>Envanter</h2>
+    <div id="inventoryItems"></div>
+    <button id="closeInventory">Kapat</button>
+  </div>
+
+  <div id="message"></div>
+
+  <div id="pauseMenu" style="display:none">
+    <div class="menuBox">
+      <h2>Oyun Duraklatıldı</h2>
+      <button id="resumeButton">▶ Devam Et</button>
+      <button id="pauseSettingsButton">⚙️ Ayarlar</button>
+      <button id="exitButton">Ana Menü</button>
+    </div>
+  </div>
+
+  <div id="playerListPanel">
+    <h3>Oyuncular</h3>
+    <div id="playerList"></div>
+  </div>
+
 </div>
-<div id="pause"><h2>Duraklatıldı</h2><button onclick="resumeGame()">Devam Et</button><button onclick="location.reload()">Ana Menü</button></div>
-</div>
-<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const SERVER='https://minecraft-dunyam-online-server.onrender.com',socket=io(SERVER,{transports:['websocket','polling']});
-const $=id=>document.getElementById(id),key=(x,y,z)=>`${x},${y},${z}`;
-const CHUNK=16,VIEW_DISTANCE=16;
-const names={grass:'Çim',dirt:'Toprak',stone:'Taş',bedrock:'Katman kayası',wood:'Odun',leaves:'Yaprak',planks:'Tahta',coal_ore:'Kömür madeni',iron_ore:'Demir madeni',gold_ore:'Altın madeni',diamond_ore:'Elmas madeni',coal:'Kömür',iron:'Demir',gold:'Altın',diamond:'Elmas',crafting_table:'Üretim masası',furnace:'Fırın',apple:'Elma',bread:'Ekmek'};
-const placeable=['grass','dirt','stone','wood','leaves','planks','crafting_table','furnace'];
-let scene,camera,renderer,materials={},blockGeometry,world=new Map(),blockData=new Map(),chunks=new Map(),loadedChunks=new Set(),players=new Map(),mobsData=new Map(),mobMeshes=new Map();
-let room='',name='',px=0,py=.5,pz=0,yaw=0,pitch=0,vy=0,onGround=true,started=false,paused=false;
-let move={x:0,z:0},selected='grass',lastMove=0,sneaking=false,health=20,hunger=20;
-let craftSlots=[],craftTableOpen=false,lookPointer=null,lastLookX=0,lastLookY=0,lastChunkUpdate=0,lastMobUpdate=0;
-let inventory={grass:20,dirt:30,stone:10,wood:0,leaves:0,planks:0,sticks:0,coal:0,iron:0,gold:0,diamond:0,apple:0,bread:0,crafting_table:0,furnace:0};
-function say(t){$('msg').textContent=t;clearTimeout(say.timer);say.timer=setTimeout(()=>$('msg').textContent='',2000)}
-socket.on('connect',()=>$('status').textContent='Sunucu bağlantısı hazır');
-socket.on('connect_error',()=>$('status').textContent='Sunucuya bağlanılamadı');
-socket.on('joined',d=>{
- room=d.room;if(!started)startGame();
- for(const b of d.world||[])if(b.type==='air')removeBlock(b.x,b.y,b.z,false);else addBlock(b.x,b.y,b.z,b.type,false);
- for(const p of d.players||[])addPlayer(p);
- syncMobs(d.mobs||[]);updateChunkVisibility(true);updateMobVisibility(true);
- $('menu').style.display='none';$('game').style.display='block';$('hud').style.display='block';say('Oda: '+room);
+
+// THREE.JS OYUN MOTORU
+const THREE = await import(
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
+);
+
+// TEMEL DEĞİŞKENLER
+const canvas = document.getElementById('gameCanvas');
+
+let scene;
+let camera;
+let renderer;
+let clock;
+
+let gameStarted = false;
+let gamePaused = false;
+let animationFrame = null;
+
+let worldBlocks = [];
+let blockMap = new Map();
+
+let player = {
+  x: 0,
+  y: 3,
+  z: 0,
+  vx: 0,
+  vy: 0,
+  vz: 0,
+  angle: 0,
+  pitch: 0,
+  speed: 5,
+  grounded: false
+};
+
+// BLOK MALZEMELERİ
+const materials = {
+  grass: new THREE.MeshLambertMaterial({
+    color: 0x55a630
+  }),
+
+  dirt: new THREE.MeshLambertMaterial({
+    color: 0x80502b
+  }),
+
+  stone: new THREE.MeshLambertMaterial({
+    color: 0x858585
+  }),
+
+  wood: new THREE.MeshLambertMaterial({
+    color: 0x754323
+  }),
+
+  leaves: new THREE.MeshLambertMaterial({
+    color: 0x267b32
+  }),
+
+  sand: new THREE.MeshLambertMaterial({
+    color: 0xd9c27a
+  })
+};
+
+// SAHNEYİ OLUŞTUR
+function createScene() {
+  scene = new THREE.Scene();
+
+  scene.background = new THREE.Color(0x79b9e8);
+
+  scene.fog = new THREE.Fog(
+    0x79b9e8,
+    35,
+    110
+  );
+
+  clock = new THREE.Clock();
+
+  // KAMERA
+  camera = new THREE.PerspectiveCamera(
+    75,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    150
+  );
+
+  camera.position.set(0, 3, 0);
+
+  // RENDERER
+  renderer = new THREE.WebGLRenderer({
+    canvas: canvas,
+    antialias: false,
+    powerPreference: 'low-power'
+  });
+
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, 1.5)
+  );
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+
+  renderer.shadowMap.enabled = false;
+
+  // IŞIKLAR
+  const sunlight = new THREE.DirectionalLight(
+    0xffffff,
+    1.3
+  );
+
+  sunlight.position.set(30, 60, 20);
+  scene.add(sunlight);
+
+  const ambient = new THREE.AmbientLight(
+    0xffffff,
+    0.65
+  );
+
+  scene.add(ambient);
+
+  // GÖKYÜZÜ
+  const sky = new THREE.HemisphereLight(
+    0x9ed8ff,
+    0x64723c,
+    0.6
+  );
+
+  scene.add(sky);
+}
+
+// BLOK ANAHTARI
+function getBlockKey(x, y, z) {
+  return `${x},${y},${z}`;
+}
+
+// BLOK EKLE
+function addBlock(x, y, z, type = 'grass') {
+  const key = getBlockKey(x, y, z);
+
+  if (blockMap.has(key)) {
+    return null;
+  }
+
+  const geometry = new THREE.BoxGeometry(
+    1,
+    1,
+    1
+  );
+
+  const material = materials[type] || materials.dirt;
+
+  const block = new THREE.Mesh(
+    geometry,
+    material
+  );
+
+  block.position.set(x, y, z);
+
+  block.userData.blockType = type;
+
+  scene.add(block);
+
+  worldBlocks.push(block);
+  blockMap.set(key, block);
+
+  return block;
+}
+
+// BLOK SİL
+function removeBlock(x, y, z) {
+  const key = getBlockKey(x, y, z);
+  const block = blockMap.get(key);
+
+  if (!block) return false;
+
+  scene.remove(block);
+
+  block.geometry.dispose();
+
+  worldBlocks = worldBlocks.filter(
+    item => item !== block
+  );
+
+  blockMap.delete(key);
+
+  return true;
+}
+
+// DÜNYA ZEMİNİ
+function createTerrain() {
+  for (let x = -16; x <= 16; x++) {
+    for (let z = -16; z <= 16; z++) {
+
+      addBlock(x, 0, z, 'grass');
+
+      addBlock(x, -1, z, 'dirt');
+
+      addBlock(x, -2, z, 'dirt');
+
+      addBlock(x, -3, z, 'stone');
+
+    }
+  }
+}
+
+// AĞAÇ OLUŞTUR
+function createTree(x, z) {
+
+  for (let y = 1; y <= 4; y++) {
+    addBlock(x, y, z, 'wood');
+  }
+
+  for (let lx = -2; lx <= 2; lx++) {
+    for (let lz = -2; lz <= 2; lz++) {
+      for (let ly = 3; ly <= 5; ly++) {
+
+        const distance =
+          Math.abs(lx) + Math.abs(lz);
+
+        if (distance <= 3) {
+          addBlock(
+            x + lx,
+            ly,
+            z + lz,
+            'leaves'
+          );
+        }
+
+      }
+    }
+  }
+}
+
+// DÜNYAYA AĞAÇLAR EKLE
+function createForest() {
+
+  const trees = [
+    [-5, -5],
+    [6, -4],
+    [-8, 7],
+    [8, 8],
+    [3, -10],
+    [-11, 1]
+  ];
+
+  for (const tree of trees) {
+    createTree(tree[0], tree[1]);
+  }
+}
+
+// DÜNYAYI KUR
+function createWorld() {
+
+  createTerrain();
+
+  createForest();
+
+  camera.position.set(
+    player.x,
+    player.y,
+    player.z
+  );
+}
+
+// EKRAN BOYUTU
+function resizeGame() {
+
+  if (!camera || !renderer) return;
+
+  camera.aspect =
+    window.innerWidth / window.innerHeight;
+
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+}
+
+window.addEventListener(
+  'resize',
+  resizeGame
+);
+
+</script>
+
+// OYUNCU KONTROLLERİ
+
+const joystick = document.getElementById('joystick');
+const joystickKnob = document.getElementById('joystickKnob');
+const jumpButton = document.getElementById('jumpButton');
+
+let joystickActive = false;
+let joystickX = 0;
+let joystickY = 0;
+
+let lookActive = false;
+let lookPointer = null;
+let lastLookX = 0;
+let lastLookY = 0;
+
+let jumpRequested = false;
+
+const movement = {
+  forward: 0,
+  right: 0
+};
+
+// JOYSTICK MERKEZİNİ HESAPLA
+function resetJoystick() {
+  joystickX = 0;
+  joystickY = 0;
+
+  joystickActive = false;
+
+  movement.forward = 0;
+  movement.right = 0;
+
+  joystickKnob.style.left = '35px';
+  joystickKnob.style.top = '35px';
+}
+
+function updateJoystick(event) {
+  const rect = joystick.getBoundingClientRect();
+
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+
+  let dx = event.clientX - centerX;
+  let dy = event.clientY - centerY;
+
+  const maxDistance = rect.width * 0.32;
+
+  const distance = Math.sqrt(
+    dx * dx + dy * dy
+  );
+
+  if (distance > maxDistance) {
+    dx = dx / distance * maxDistance;
+    dy = dy / distance * maxDistance;
+  }
+
+  joystickX = dx / maxDistance;
+  joystickY = dy / maxDistance;
+
+  movement.forward = -joystickY;
+  movement.right = joystickX;
+
+  const knobSize = joystickKnob.offsetWidth;
+
+  joystickKnob.style.left =
+    (rect.width / 2 - knobSize / 2 + dx) + 'px';
+
+  joystickKnob.style.top =
+    (rect.height / 2 - knobSize / 2 + dy) + 'px';
+}
+
+// JOYSTICK DOKUNMA
+joystick.addEventListener('pointerdown', event => {
+  event.preventDefault();
+
+  joystickActive = true;
+
+  joystick.setPointerCapture(event.pointerId);
+
+  updateJoystick(event);
 });
-socket.on('playerJoined',p=>{addPlayer(p);say(p.name+' katıldı')});
-socket.on('playerMoved',p=>{const o=players.get(p.id);if(o){o.position.set(p.x,p.y+.8,p.z);o.rotation.y=p.yaw||0;o.scale.y=p.sneaking?.65:1}});
-socket.on('playerLeft',d=>{const o=players.get(d.id);if(o){scene.remove(o);players.delete(d.id)}});
-socket.on('blockChanged',b=>addBlock(b.x,b.y,b.z,b.type,false));
-socket.on('blockRemoved',b=>removeBlock(b.x,b.y,b.z,false));
-socket.on('mobsUpdate',list=>syncMobs(list));
-socket.on('mobChanged',mob=>{if(mob.health<=0){mobsData.delete(mob.id);removeMobMesh(mob.id)}else{mobsData.set(mob.id,mob);updateMobMesh(mob)}});
-function createRoom(){name=$('playerName').value.trim()||'Oyuncu';room=Math.random().toString(36).slice(2,8).toUpperCase();connectRoom()}
-function joinRoom(){name=$('playerName').value.trim()||'Oyuncu';room=$('roomCode').value.trim().toUpperCase();if(room)connectRoom();else say('Oda kodunu yaz')}
-function connectRoom(){if(socket.connected)socket.emit('joinRoom',{room,name,x:px,y:py,z:pz,yaw,pitch});else say('Sunucuya bağlanılıyor')}
-window.createRoom=createRoom;window.joinRoom=joinRoom;
-function pixelMaterial(base,seed){
- const c=document.createElement('canvas');c.width=c.height=16;const ctx=c.getContext('2d');let n=seed;
- for(let y=0;y<16;y++)for(let x=0;x<16;x++){n=(n*9301+49297)%233280;let v=(n/233280-.5)*48;ctx.fillStyle=`rgb(${Math.max(0,Math.min(255,base[0]+v))},${Math.max(0,Math.min(255,base[1]+v))},${Math.max(0,Math.min(255,base[2]+v))})`;ctx.fillRect(x,y,1,1)}
- const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;return new THREE.MeshLambertMaterial({map:t});
+
+joystick.addEventListener('pointermove', event => {
+  if (!joystickActive) return;
+
+  updateJoystick(event);
+});
+
+joystick.addEventListener('pointerup', event => {
+  resetJoystick();
+});
+
+joystick.addEventListener('pointercancel', event => {
+  resetJoystick();
+});
+
+// PARMAKLA KAMERA DÖNDÜRME
+const gameElement = document.getElementById('game');
+
+gameElement.addEventListener('pointerdown', event => {
+  if (!gameStarted || gamePaused) return;
+
+  if (
+    joystick.contains(event.target) ||
+    event.target.closest('button') ||
+    event.target.closest('#hotbar')
+  ) {
+    return;
+  }
+
+  lookActive = true;
+  lookPointer = event.pointerId;
+
+  lastLookX = event.clientX;
+  lastLookY = event.clientY;
+});
+
+gameElement.addEventListener('pointermove', event => {
+  if (!lookActive || lookPointer !== event.pointerId) {
+    return;
+  }
+
+  const dx = event.clientX - lastLookX;
+  const dy = event.clientY - lastLookY;
+
+  lastLookX = event.clientX;
+  lastLookY = event.clientY;
+
+  const sensitivityInput =
+    document.getElementById('sensitivity');
+
+  const sensitivity = Math.max(
+    1,
+    Math.min(
+      100,
+      Number(sensitivityInput.value) || 50
+    )
+  );
+
+  const turnSpeed = sensitivity / 50 * 0.0025;
+
+  player.angle -= dx * turnSpeed;
+  player.pitch -= dy * turnSpeed;
+
+  player.pitch = Math.max(
+    -1.45,
+    Math.min(1.45, player.pitch)
+  );
+});
+
+function stopLooking(event) {
+  if (lookPointer !== event.pointerId) return;
+
+  lookActive = false;
+  lookPointer = null;
 }
-function startGame(){
- started=true;scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,11,VIEW_DISTANCE);
- camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,VIEW_DISTANCE+2);
- renderer=new THREE.WebGLRenderer({antialias:false});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1));$('game').appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xffffff,0x667744,2));const sun=new THREE.DirectionalLight(0xffffff,1.2);sun.position.set(20,35,10);scene.add(sun);
- blockGeometry=new THREE.BoxGeometry(1,1,1);
- const colors={grass:[75,160,45],dirt:[125,78,43],stone:[120,120,120],bedrock:[35,35,40],wood:[125,78,35],leaves:[40,125,35],planks:[170,125,65],crafting_table:[150,95,40],furnace:[90,90,90],coal_ore:[55,55,55],iron_ore:[150,110,95],gold_ore:[220,180,35],diamond_ore:[20,190,190]};
- let i=1;for(const [k,v] of Object.entries(colors))materials[k]=pixelMaterial(v,i++);
- generateWorld();camera.position.set(px,py+1.62,pz);updateChunkVisibility(true);updateHotbar();updateStats();animate();
+
+gameElement.addEventListener('pointerup', stopLooking);
+gameElement.addEventListener('pointercancel', stopLooking);
+
+// ZIPLAMA
+jumpButton.addEventListener('pointerdown', event => {
+  event.preventDefault();
+
+  if (gameStarted && !gamePaused) {
+    jumpRequested = true;
+  }
+});
+
+// OYUNCU HIZI
+function getPlayerSpeed() {
+  const speedInput =
+    document.getElementById('gameSpeed');
+
+  const value = Math.max(
+    1,
+    Math.min(100, Number(speedInput.value) || 50)
+  );
+
+  return 2 + value / 50 * 3;
 }
-function rand(x,y,z){let n=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return n-Math.floor(n)}
-function chunkKey(x,z){return `${Math.floor(x/CHUNK)},${Math.floor(z/CHUNK)}`}
-function generateWorld(){
- for(let x=-32;x<32;x++)for(let z=-32;z<32;z++){
-  addBlock(x,0,z,'grass',false);
-  for(let y=-1;y>=-7;y--){let type=y>=-2?'dirt':'stone';if(y<=-3&&rand(x,y,z)>.94)type='coal_ore';if(y<=-4&&rand(x+8,y,z)>.975)type='iron_ore';if(y<=-5&&rand(x-4,y,z)>.989)type='gold_ore';if(y<=-6&&rand(x+2,y,z)>.996)type='diamond_ore';addBlock(x,y,z,type,false)}
-  addBlock(x,-8,z,'bedrock',false);
- }
- for(let x=-28;x<=28;x+=7)for(let z=-28;z<=28;z+=7)if(Math.abs(x)>5||Math.abs(z)>5)makeTree(x,z);
+
+// OYUNCU KAMERASI
+function updatePlayerCamera() {
+  if (!camera) return;
+
+  camera.position.set(
+    player.x,
+    player.y + 0.65,
+    player.z
+  );
+
+  camera.rotation.order = 'YXZ';
+
+  camera.rotation.y = player.angle;
+  camera.rotation.x = player.pitch;
 }
-function makeTree(x,z){for(let y=1;y<=4;y++)addBlock(x,y,z,'wood',false);for(let y=3;y<=5;y++)for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)if(Math.abs(dx)+Math.abs(dz)<4&&!(dx===0&&dz===0&&y<5))addBlock(x+dx,y,z+dz,'leaves',false)}
-function createBlockMesh(b){const m=new THREE.Mesh(blockGeometry,materials[b.type]);m.position.set(b.x,b.y,b.z);m.userData={x:b.x,y:b.y,z:b.z,type:b.type};return m}
-function addBlock(x,y,z,type,send=true){
- if(!materials[type])return;const k=key(x,y,z),ck=chunkKey(x,z),old=blockData.get(k);
- if(old){const oldSet=chunks.get(ck);if(oldSet)oldSet.delete(k)}
- const b={x,y,z,type};blockData.set(k,b);if(!chunks.has(ck))chunks.set(ck,new Set());chunks.get(ck).add(k);
- if(loadedChunks.has(ck)){const oldMesh=world.get(k);if(oldMesh)scene.remove(oldMesh);const mesh=createBlockMesh(b);scene.add(mesh);world.set(k,mesh)}
- if(send)socket.emit('blockChange',{x,y,z,type});
+
+// OYUNCU HAREKETİ
+function updatePlayer(delta) {
+  if (!gameStarted || gamePaused) return;
+
+  const speed = getPlayerSpeed();
+
+  const forward = movement.forward;
+  const right = movement.right;
+
+  const sin = Math.sin(player.angle);
+  const cos = Math.cos(player.angle);
+
+  const moveX = right * cos - forward * sin;
+  const moveZ = right * sin + forward * cos;
+
+  player.vx = moveX * speed;
+  player.vz = moveZ * speed;
+
+  player.x += player.vx * delta;
+  player.z += player.vz * delta;
+
+  // YER ÇEKİMİ
+  player.vy -= 18 * delta;
+
+  // ZIPLAMA
+  if (jumpRequested && player.grounded) {
+    player.vy = 7;
+    player.grounded = false;
+  }
+
+  jumpRequested = false;
+
+  player.y += player.vy * delta;
+
+  // ŞİMDİLİK BASİT ZEMİN KONTROLÜ
+  if (player.y < 1.7) {
+    player.y = 1.7;
+    player.vy = 0;
+    player.grounded = true;
+  }
+
+  updatePlayerCamera();
+
+  // KOORDİNATLARI GÖSTER
+  document.getElementById('coords').textContent =
+    'X: ' + Math.floor(player.x) +
+    ' | Y: ' + Math.floor(player.y) +
+    ' | Z: ' + Math.floor(player.z);
 }
-function removeBlock(x,y,z,send=true){
- const k=key(x,y,z),b=blockData.get(k);if(!b)return;const ck=chunkKey(x,z);blockData.delete(k);if(chunks.has(ck))chunks.get(ck).delete(k);
- const mesh=world.get(k);if(mesh){scene.remove(mesh);world.delete(k)}if(send)socket.emit('blockRemove',{x,y,z});
+
+// KONTROLLERİ SIFIRLA
+function resetControls() {
+  resetJoystick();
+
+  jumpRequested = false;
+
+  lookActive = false;
+  lookPointer = null;
+
+  player.vx = 0;
+  player.vz = 0;
 }
-function loadChunk(ck){if(loadedChunks.has(ck))return;const set=chunks.get(ck);if(!set)return;loadedChunks.add(ck);for(const k of set){const b=blockData.get(k);if(!b||world.has(k))continue;const mesh=createBlockMesh(b);scene.add(mesh);world.set(k,mesh)}}
-function unloadChunk(ck){if(!loadedChunks.has(ck))return;const set=chunks.get(ck);if(set)for(const k of set){const mesh=world.get(k);if(mesh){scene.remove(mesh);world.delete(k)}}loadedChunks.delete(ck)}
-const frustum=new THREE.Frustum(),viewMatrix=new THREE.Matrix4();
-function updateFrustum(){camera.updateMatrixWorld();viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(viewMatrix)}
-function updateChunkVisibility(){
- if(!camera||!scene)return;updateFrustum();const wanted=new Set();
- for(const ck of chunks.keys()){
-  const [cx,cz]=ck.split(',').map(Number),minX=cx*CHUNK-.5,minZ=cz*CHUNK-.5;
-  const box=new THREE.Box3(new THREE.Vector3(minX,-9,minZ),new THREE.Vector3(minX+CHUNK,7,minZ+CHUNK));
-  const nearest=box.clampPoint(camera.position,new THREE.Vector3());
-  if(nearest.distanceTo(camera.position)<=VIEW_DISTANCE&&frustum.intersectsBox(box))wanted.add(ck);
- }
- for(const ck of wanted)loadChunk(ck);for(const ck of [...loadedChunks])if(!wanted.has(ck))unloadChunk(ck);
+ 
+// ENVANTER VE OYUN MENÜLERİ
+
+const inventoryButton =
+  document.getElementById('inventoryButton');
+
+const inventoryPanel =
+  document.getElementById('inventoryPanel');
+
+const closeInventory =
+  document.getElementById('closeInventory');
+
+const pauseButton =
+  document.getElementById('pauseButton');
+
+const pauseMenu =
+  document.getElementById('pauseMenu');
+
+const resumeButton =
+  document.getElementById('resumeButton');
+
+const exitButton =
+  document.getElementById('exitButton');
+
+const inventoryItems =
+  document.getElementById('inventoryItems');
+
+// ENVANTER VERİLERİ
+const inventory = {
+  dirt: 32,
+  grass: 16,
+  stone: 24,
+  wood: 12,
+  leaves: 8,
+  sand: 0
+};
+
+// BLOK İSİMLERİ
+const blockNames = {
+  dirt: 'Toprak',
+  grass: 'Çimen',
+  stone: 'Taş',
+  wood: 'Odun',
+  leaves: 'Yaprak',
+  sand: 'Kum'
+};
+
+// ENVANTERİ GÖSTER
+function renderInventory() {
+  inventoryItems.innerHTML = '';
+
+  for (const type in inventory) {
+    const item = document.createElement('div');
+
+    item.style.padding = '10px';
+    item.style.margin = '5px';
+    item.style.border = '2px solid #777';
+    item.style.background = '#444';
+    item.style.borderRadius = '6px';
+
+    item.textContent =
+      blockNames[type] + ': ' + inventory[type];
+
+    inventoryItems.appendChild(item);
+  }
 }
-function blockAt(x,y,z){return blockData.has(key(Math.round(x),Math.round(y),Math.round(z)))}
-function collides(x,feet,z){for(const dx of [-.25,.25])for(const dz of [-.25,.25])for(const h of [.12,.85,1.55])if(blockAt(x+dx,feet+h,z+dz))return true;return false}
-function groundTop(x,z,feet){
- let best=-100;for(const dx of [-.2,0,.2])for(const dz of [-.2,0,.2])for(let y=Math.floor(feet)-2;y<=Math.floor(feet)+1;y++){const b=blockData.get(key(Math.round(x+dx),y,Math.round(z+dz)));if(b&&b.type!=='leaves'){const top=y+.5;if(top<=feet+.08&&top>best)best=top}}
- return best;
+
+// ENVANTERİ AÇ
+function openInventory() {
+  if (!gameStarted || gamePaused) return;
+
+  inventoryPanel.style.display = 'block';
+  renderInventory();
+
+  resetControls();
 }
-const ray=new THREE.Raycaster();
-function target(){ray.setFromCamera(new THREE.Vector2(0,0),camera);const hits=ray.intersectObjects([...world.values()]);return hits[0]&&hits[0].distance<6?hits[0]:null}
-const mobMaterials={zombie:new THREE.MeshLambertMaterial({color:0x398b45}),clothes:new THREE.MeshLambertMaterial({color:0x315caa}),cow:new THREE.MeshLambertMaterial({color:0xe9e5d8}),spots:new THREE.MeshLambertMaterial({color:0x68432b}),sheep:new THREE.MeshLambertMaterial({color:0xe8e8e8}),face:new THREE.MeshLambertMaterial({color:0xb98c75}),legs:new THREE.MeshLambertMaterial({color:0x51402e})};
-const mobBox=new THREE.BoxGeometry(1,1,1);
-function mobPart(g,mat,x,y,z,sx,sy,sz,id){const m=new THREE.Mesh(mobBox,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.userData.mobId=id;g.add(m)}
-function createMob(mob){
- const g=new THREE.Group();g.userData.mobId=mob.id;
- if(mob.type==='zombie'){
-  mobPart(g,mobMaterials.zombie,0,1.15,0,.55,.65,.3,mob.id);mobPart(g,mobMaterials.zombie,0,1.72,0,.48,.48,.45,mob.id);mobPart(g,mobMaterials.clothes,0,.55,0,.55,.55,.3,mob.id);mobPart(g,mobMaterials.clothes,-.38,1.12,0,.2,.65,.22,mob.id);mobPart(g,mobMaterials.clothes,.38,1.12,0,.2,.65,.22,mob.id);
- }else{
-  const mat=mob.type==='cow'?mobMaterials.cow:mobMaterials.sheep;mobPart(g,mat,0,.85,0,.9,.75,.55,mob.id);mobPart(g,mob.type==='cow'?mobMaterials.face:mat,0,1.05,.48,.38,.38,.38,mob.id);
-  if(mob.type==='cow'){mobPart(g,mobMaterials.spots,-.25,1.1,.05,.12,.22,.1,mob.id);mobPart(g,mobMaterials.spots,.25,.85,-.05,.12,.2,.1,mob.id)}
-  for(const x of [-.3,.3])for(const z of [-.18,.18])mobPart(g,mobMaterials.legs,x,.28,z,.14,.55,.14,mob.id);
- }
- g.position.set(mob.x,mob.y,mob.z);g.rotation.y=mob.yaw||0;scene.add(g);mobMeshes.set(mob.id,g);
+
+// ENVANTERİ KAPAT
+function closeInventoryPanel() {
+  inventoryPanel.style.display = 'none';
+  resetControls();
 }
-function removeMobMesh(id){const g=mobMeshes.get(id);if(g){scene.remove(g);mobMeshes.delete(id)}}
-function updateMobMesh(mob){const g=mobMeshes.get(mob.id);if(g){g.position.set(mob.x,mob.y,mob.z);g.rotation.y=mob.yaw||0}}
-function syncMobs(list){
- const keep=new Set();for(const mob of list){keep.add(mob.id);mobsData.set(mob.id,mob);updateMobMesh(mob)}
- for(const id of [...mobsData.keys()])if(!keep.has(id)){mobsData.delete(id);removeMobMesh(id)}
- updateMobVisibility();
+
+inventoryButton.addEventListener(
+  'click',
+  event => {
+    event.stopPropagation();
+
+    if (inventoryPanel.style.display === 'block') {
+      closeInventoryPanel();
+    } else {
+      openInventory();
+    }
+  }
+);
+
+closeInventory.addEventListener(
+  'click',
+  closeInventoryPanel
+);
+
+// DURAKLATMA MENÜSÜ
+function pauseGame() {
+  if (!gameStarted || gamePaused) return;
+
+  gamePaused = true;
+
+  pauseMenu.style.display = 'flex';
+  inventoryPanel.style.display = 'none';
+
+  resetControls();
 }
-function updateMobVisibility(){
- if(!camera||!room)return;updateFrustum();const visible=[];
- for(const mob of mobsData.values()){
-  const center=new THREE.Vector3(mob.x,mob.y+.8,mob.z),distance=center.distanceTo(camera.position),canSee=distance<=VIEW_DISTANCE&&frustum.intersectsSphere(new THREE.Sphere(center,1.3));
-  if(canSee){visible.push(mob.id);if(!mobMeshes.has(mob.id))createMob(mob);else updateMobMesh(mob)}else removeMobMesh(mob.id);
- }
- socket.emit('mobVisibility',visible);
+
+function resumeGame() {
+  if (!gameStarted || !gamePaused) return;
+
+  gamePaused = false;
+
+  pauseMenu.style.display = 'none';
+
+  resetControls();
 }
-function mobTarget(){ray.setFromCamera(new THREE.Vector2(0,0),camera);const groups=[...mobMeshes.values()];if(!groups.length)return null;const hits=ray.intersectObjects(groups,true);return hits[0]&&hits[0].distance<5?hits[0]:null}
-function hitMob(){const h=mobTarget();if(!h)return false;const id=h.object.userData.mobId;if(id)socket.emit('mobHit',{id});return !!id}
-function breakBlock(){
- const mh=mobTarget(),bh=target();if(mh&&(!bh||mh.distance<bh.distance)){hitMob();return}if(!bh)return;
- const b=bh.object.userData;if(b.type==='bedrock')return say('Katman kayası kırılamaz');
- let item=b.type.endsWith('_ore')?b.type.replace('_ore',''):b.type;if(item==='leaves'&&Math.random()<.12)inventory.apple++;inventory[item]=(inventory[item]||0)+1;removeBlock(b.x,b.y,b.z);updateItems();say((names[b.type]||b.type)+' kırıldı');
+
+pauseButton.addEventListener(
+  'click',
+  pauseGame
+);
+
+resumeButton.addEventListener(
+  'click',
+  resumeGame
+);
+
+// ANA MENÜYE DÖN
+function returnToMainMenu() {
+  gamePaused = false;
+  gameStarted = false;
+
+  pauseMenu.style.display = 'none';
+  inventoryPanel.style.display = 'none';
+
+  document.getElementById('game').style.display =
+    'none';
+
+  document.getElementById('menu').style.display =
+    'flex';
+
+  resetControls();
+
+  if (typeof stopGameLoop === 'function') {
+    stopGameLoop();
+  }
+
+  showGameMessage('Ana menüye dönüldü');
 }
-function placeBlock(){
- if(!placeable.includes(selected)||(inventory[selected]||0)<=0)return;const h=target();if(!h)return;const n=h.face.normal,b=h.object.userData,x=b.x+n.x,y=b.y+n.y,z=b.z+n.z;
- if(Math.abs(x-px)<.8&&Math.abs(z-pz)<.8&&y>=py-1&&y<=py+2)return;addBlock(x,y,z,selected);inventory[selected]--;updateItems();
+
+exitButton.addEventListener(
+  'click',
+  returnToMainMenu
+);
+
+// AYARLAR EKRANI
+const settingsButton =
+  document.getElementById('settingsButton');
+
+const backToMenu =
+  document.getElementById('backToMenu');
+
+const mainMenu =
+  document.getElementById('mainMenu');
+
+const settingsMenu =
+  document.getElementById('settingsMenu');
+
+settingsButton.addEventListener(
+  'click',
+  () => {
+    mainMenu.style.display = 'none';
+    settingsMenu.style.display = 'block';
+  }
+);
+
+backToMenu.addEventListener(
+  'click',
+  () => {
+    settingsMenu.style.display = 'none';
+    mainMenu.style.display = 'block';
+  }
+);
+
+// AYARLARI SINIRLANDIR
+function validateSettings() {
+  const sensitivity =
+    document.getElementById('sensitivity');
+
+  const speed =
+    document.getElementById('gameSpeed');
+
+  sensitivity.value = Math.max(
+    1,
+    Math.min(100, Number(sensitivity.value) || 50)
+  );
+
+  speed.value = Math.max(
+    1,
+    Math.min(100, Number(speed.value) || 50)
+  );
 }
-function interact(){
- const mh=mobTarget(),bh=target();if(mh&&(!bh||mh.distance<bh.distance)){hitMob();return}if(!bh)return;
- if(bh.object.userData.type==='crafting_table'){craftTableOpen=true;craftSlots=Array(9).fill(null);openInventory();say('3×3 üretim masası açıldı');return}
- if(placeable.includes(selected))placeBlock();
+
+document.getElementById('sensitivity')
+  .addEventListener('change', validateSettings);
+
+document.getElementById('gameSpeed')
+  .addEventListener('change', validateSettings);
+
+// DURAKLATMA EKRANINDAN AYARLAR
+document.getElementById('pauseSettingsButton')
+  .addEventListener('click', () => {
+    pauseMenu.style.display = 'none';
+
+    mainMenu.style.display = 'none';
+    settingsMenu.style.display = 'block';
+
+    gamePaused = true;
+  });
+
+// AYARLARDAN GERİ DÖNÜŞ
+backToMenu.addEventListener('click', () => {
+  if (gameStarted && gamePaused) {
+    settingsMenu.style.display = 'none';
+    pauseMenu.style.display = 'flex';
+  }
+});
+
+// ESC TUŞU
+window.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    if (inventoryPanel.style.display === 'block') {
+      closeInventoryPanel();
+      return;
+    }
+
+    if (gameStarted && !gamePaused) {
+      pauseGame();
+    } else if (gameStarted && gamePaused) {
+      resumeGame();
+    }
+  }
+});
+
+// ENVANTER GÖRÜNÜMÜ
+const inventoryStyle = document.createElement('style');
+
+inventoryStyle.textContent = `
+#inventoryPanel {
+  position: absolute;
+  z-index: 15;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(90%, 350px);
+  max-height: 75%;
+  overflow-y: auto;
+  padding: 15px;
+  border: 3px solid #aaa;
+  border-radius: 10px;
+  background: #222f;
+  text-align: center;
 }
-function addPlayer(p){
- if(!p||p.id===socket.id||players.has(p.id))return;
- const m=new THREE.Mesh(new THREE.BoxGeometry(.65,1.6,.65),new THREE.MeshLambertMaterial({color:0x3366dd}));
- m.position.set(p.x,p.y+.8,p.z);scene.add(m);players.set(p.id,m);
+#inventoryItems {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
 }
-function jump(){if(onGround){vy=.22;onGround=false}}
-function toggleSneak(){sneaking=!sneaking;say(sneaking?'Eğildin':'Ayağa kalktın')}
-function animate(){
- requestAnimationFrame(animate);if(!started||paused)return;
- const speed=sneaking?.055:.115,dx=(-Math.sin(yaw)*move.z+Math.cos(yaw)*move.x)*speed,dz=(-Math.cos(yaw)*move.z-Math.sin(yaw)*move.x)*speed;
- if(!collides(px+dx,py,pz))px+=dx;if(!collides(px,py,pz+dz))pz+=dz;
- const old=py;vy-=.012;py+=vy;const floor=groundTop(px,pz,old);
- if(vy<=0&&floor>-50&&py<=floor){py=floor;vy=0;onGround=true}else onGround=false;
- if(py< -7.5){py=-7.5;vy=0;onGround=true}if(collides(px,py,pz)){py=old;vy=0;onGround=true}
- camera.position.set(px,py+(sneaking?1.05:1.62),pz);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
- const now=Date.now();if(now-lastChunkUpdate>350){updateChunkVisibility();lastChunkUpdate=now}if(now-lastMobUpdate>650){updateMobVisibility();lastMobUpdate=now}
- renderer.render(scene,camera);if(now-lastMove>100){socket.emit('playerMove',{x:px,y:py,z:pz,yaw,pitch,sneaking});lastMove=now}
+#inventoryPanel button {
+  width: 100%;
+  margin-top: 10px;
 }
-const joy=$('controls'),stick=$('stick');let joyId=null;
-joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});
-joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
-function joyMove(e){
- const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=38,scale=len>max?max/len:1;
- stick.style.left=(r.width/2-26+dx*scale)+'px';stick.style.top=(r.height/2-26+dy*scale)+'px';
- move.x=dx/max;move.z=dy/max;const l=Math.hypot(move.x,move.z);if(l>1){move.x/=l;move.z/=l}
+#playerInfo {
+  position: absolute;
+  top: 45px;
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 5px;
+  background: #0008;
+  font-size: 12px;
 }
-function joyStop(e){if(e.pointerId!==joyId)return;joyId=null;move={x:0,z:0};stick.style.left='34px';stick.style.top='34px'}
-joy.addEventListener('pointerup',joyStop);joy.addEventListener('pointercancel',joyStop);
-rendererPointerSetup();
-function rendererPointerSetup(){
- const el=$('game');el.addEventListener('pointerdown',e=>{
-  if(e.target!==renderer.domElement||$('inventory').style.display==='block'||$('pause').style.display==='flex')return;
-  if(e.clientX<155&&e.clientY>innerHeight-160)return;
-  lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;el.setPointerCapture(e.pointerId);
- });
- el.addEventListener('pointermove',e=>{
-  if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;yaw-=dx*.006;pitch=Math.max(-1.45,Math.min(1.45,pitch-dy*.006));
- });
- const stop=e=>{if(e.pointerId===lookPointer)lookPointer=null};el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);
- el.addEventListener('click',e=>{if(e.target===renderer.domElement&&Math.abs(e.clientX-innerWidth/2)<innerWidth*.45)interact()});
+#playerListPanel {
+  position: absolute;
+  top: 100px;
+  right: 8px;
+  padding: 8px;
+  max-width: 130px;
+  border-radius: 6px;
+  background: #0008;
+  font-size: 12px;
 }
-function updateHotbar(){
- const bar=$('hotbar');bar.innerHTML='';const slots=['grass','dirt','stone','wood','planks','leaves','crafting_table','furnace'];
- slots.forEach((item,i)=>{const b=document.createElement('button');b.textContent=['🟩','🟫','🪨','🪵','🪚','🌿','🛠️','🔥'][i];b.className=item===selected?'active':'';b.onclick=()=>{selected=item;updateHotbar()};bar.appendChild(b)});
+#playerListPanel h3 {
+  margin: 0 0 6px;
 }
-function updateStats(){$('stats').innerHTML='❤️ '+health+'/20<br>🍗 '
+`;
+
+document.head.appendChild(inventoryStyle);
+                
